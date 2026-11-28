@@ -218,3 +218,22 @@ drop trigger if exists on_comment_like_created on public.comment_likes;
 create trigger on_comment_like_created
  after insert on public.comment_likes
  for each row execute function public.notify_comment_like();
+
+
+-- Track unread/read notification status for the Activity badge
+alter table public.notifications
+ add column if not exists read_at timestamptz;
+
+-- Enable live notification inserts for the unread badge
+ do $$
+begin
+ if not exists (
+  select 1 from pg_publication_tables
+  where pubname='supabase_realtime'
+    and schemaname='public'
+    and tablename='notifications'
+ ) then
+  alter publication supabase_realtime add table public.notifications;
+ end if;
+end;
+$$;
