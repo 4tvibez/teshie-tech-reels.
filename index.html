@@ -258,17 +258,24 @@ async function refreshNotificationBadge(){
  const badge=$('#notificationBadge');
  if(!badge)return;
  if(!user){badge.classList.add('hidden');badge.textContent='0';return}
- const {count,error}=await supabase.from('notifications').select('id',{count:'exact',head:true}).eq('recipient_id',user.id).is('read_at',null);
+ // Read actual unread rows rather than relying on a head/count response.
+ const {data,error}=await supabase.from('notifications').select('id').eq('recipient_id',user.id).is('read_at',null);
  if(error){console.warn('Could not refresh notification count:',error.message);return}
- const total=count||0;badge.textContent=total>99?'99+':String(total);badge.classList.toggle('hidden',total===0);
+ const total=(data||[]).length;
+ badge.textContent=total>99?'99+':String(total);
+ badge.classList.toggle('hidden',total===0);
 }
 let notificationChannel=null;
 function watchNotifications(){
  if(notificationChannel){supabase.removeChannel(notificationChannel);notificationChannel=null}
- if(!user)return;
+ if(!user){refreshNotificationBadge();return}
  notificationChannel=supabase.channel('notifications-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'recipient_id=eq.'+user.id},()=>refreshNotificationBadge()).subscribe();
  refreshNotificationBadge();
 }
+// Also refresh when returning to the app, in case Realtime is unavailable.
+window.addEventListener('focus',refreshNotificationBadge);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshNotificationBadge()});
+setInterval(()=>{if(user)refreshNotificationBadge()},10000);
 async function loadActivity(){
  const list=$('#activityList');
  if(!user){list.textContent='Sign in to view your notifications.';return}
