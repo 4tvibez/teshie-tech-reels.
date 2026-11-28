@@ -185,3 +185,36 @@ create policy "users like comments as themselves" on public.comment_likes
 drop policy if exists "users remove own comment likes" on public.comment_likes;
 create policy "users remove own comment likes" on public.comment_likes
  for delete to authenticated using(auth.uid()=user_id);
+
+-- Notify comment authors when someone likes their comment or reply
+create or replace function public.notify_comment_like()
+returns trigger
+language plpgsql
+security definer
+set search_path=public
+as $$
+declare
+ comment_author uuid;
+ comment_text text;
+begin
+ select user_id, content
+ into comment_author, comment_text
+ from public.comments
+ where id = new.comment_id;
+
+ if comment_author is not null and comment_author <> new.user_id then
+  insert into public.notifications(recipient_id, actor_id, message)
+  values(
+   comment_author,
+   new.user_id,
+   'liked your comment: "' || left(comment_text, 300) || '" ❤️'
+  );
+ end if;
+ return new;
+end;
+$$;
+
+drop trigger if exists on_comment_like_created on public.comment_likes;
+create trigger on_comment_like_created
+ after insert on public.comment_likes
+ for each row execute function public.notify_comment_like();
