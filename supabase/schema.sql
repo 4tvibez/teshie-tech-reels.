@@ -158,3 +158,30 @@ drop trigger if exists on_comment_reply_created on public.comments;
 create trigger on_comment_reply_created
  after insert on public.comments
  for each row execute function public.notify_comment_reply();
+
+
+-- Likes on comments and replies
+create table if not exists public.comment_likes (
+ id uuid primary key default gen_random_uuid(),
+ comment_id uuid not null references public.comments(id) on delete cascade,
+ user_id uuid not null references public.profiles(id) on delete cascade,
+ created_at timestamptz default now(),
+ unique(comment_id,user_id)
+);
+
+create index if not exists comment_likes_comment_idx
+ on public.comment_likes(comment_id);
+
+alter table public.comment_likes enable row level security;
+
+drop policy if exists "comment likes readable" on public.comment_likes;
+create policy "comment likes readable" on public.comment_likes
+ for select using(true);
+
+drop policy if exists "users like comments as themselves" on public.comment_likes;
+create policy "users like comments as themselves" on public.comment_likes
+ for insert to authenticated with check(auth.uid()=user_id);
+
+drop policy if exists "users remove own comment likes" on public.comment_likes;
+create policy "users remove own comment likes" on public.comment_likes
+ for delete to authenticated using(auth.uid()=user_id);
