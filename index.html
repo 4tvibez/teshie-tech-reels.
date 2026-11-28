@@ -22,7 +22,7 @@
 #commentsModal{position:fixed;inset:0;z-index:20;background:#000b;display:flex;align-items:flex-end;justify-content:center}
 #commentsModal .comments-sheet{width:min(560px,100%);height:min(72dvh,680px);background:#151515;border:1px solid #333;border-radius:20px 20px 0 0;padding:16px;display:flex;flex-direction:column}
 #commentsList{overflow:auto;flex:1;padding:8px 0}.comment-item{padding:10px 0;border-bottom:1px solid #292929}.comment-item strong{color:var(--gold);font-size:13px}.comment-item p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.comment-replies{margin:8px 0 0 14px;padding-left:12px;border-left:2px solid #3a3323}.comment-reply{padding:8px 0;border-bottom:1px solid #292929}.comment-tools{display:flex;gap:14px;align-items:center;margin-top:5px}.comment-tools button{color:var(--gold);font-size:12px;font-weight:700}.replying-label{color:var(--gold);font-size:12px;padding:4px 8px 0}.comment-compose{display:flex;gap:8px;padding-top:10px;border-top:1px solid #333}.comment-compose input{flex:1;min-width:0;background:#080808;border:1px solid #444;border-radius:22px;color:white;padding:12px}
+.comment-replies{margin:8px 0 0 14px;padding-left:12px;border-left:2px solid #3a3323}.comment-reply{padding:8px 0;border-bottom:1px solid #292929}.comment-tools{display:flex;gap:14px;align-items:center;margin-top:5px}.comment-tools button{color:var(--gold);font-size:12px;font-weight:700}.comment-like{color:#f1f1f1!important;font-size:12px;font-weight:700;padding:3px 0}.comment-like.liked{color:#ff5575!important}.replying-label{color:var(--gold);font-size:12px;padding:4px 8px 0}.comment-compose{display:flex;gap:8px;padding-top:10px;border-top:1px solid #333}.comment-compose input{flex:1;min-width:0;background:#080808;border:1px solid #444;border-radius:22px;color:white;padding:12px}
 </style></head><body>
 <section class="welcome" id="welcome"><img class="logo" id="schoolLogo" alt="Teshie Technical Institute logo" src="school-logo.jpg" onerror="this.style.display='none'"><h1>TESHIE TECH REELS</h1><p class="muted">Your school. Your creativity. Your community.</p><button class="gold" id="enter">ENTER REELS</button><p class="muted" style="font-size:11px;margin-top:24px">A community made for creators</p></section>
 <main class="app" id="app"><header class="top"><span class="brand">TTR ✦</span><div class="tabs"><button class="active" data-feed="forYou">For You</button><button data-feed="following">Following</button></div><button id="accountBtn">Sign in</button></header><section id="feed" class="feed"></section><section id="discover" class="page hidden"><h2>Discover</h2><input class="field" id="search" placeholder="Search creators or #hashtags"><div id="discoverResults"></div><h3>Trending tags</h3><div class="row" id="tags"></div></section><section id="activity" class="page hidden"><div class="row" style="justify-content:space-between;align-items:center"><h2>Notifications</h2><button id="refreshActivity">Refresh</button></div><div id="activityList" class="card muted">Your likes, follows and comments will appear here.</div></section><section id="profile" class="page hidden"><div id="profileContent"></div></section><section id="upload" class="page hidden"><h2>Upload a video</h2><div class="card"><input id="videoFile" type="file" accept="video/*" class="field"><input id="caption" class="field" maxlength="180" placeholder="Write a caption..."><input id="hashtags" class="field" placeholder="Tags e.g. school, coding, teshie"><button class="gold" id="publish">Publish video</button><p class="muted" id="uploadStatus">Sign in to publish videos to the community.</p></div></section></main>
@@ -90,6 +90,24 @@ async function openComments(p){
  if(error){list.textContent='Could not load comments. Please make sure the reply database update has been run.';return}
  if(!data?.length){list.textContent='No comments yet. Be the first to comment!';return}
  const roots=data.filter(c=>!c.parent_comment_id);
+ const commentIds=data.map(c=>c.id);
+ let likeRows=[];
+ if(commentIds.length){const {data:likes}=await supabase.from('comment_likes').select('comment_id,user_id').in('comment_id',commentIds);likeRows=likes||[];}
+ const likeCounts=new Map();const likedByMe=new Set();
+ likeRows.forEach(row=>{likeCounts.set(row.comment_id,(likeCounts.get(row.comment_id)||0)+1);if(user&&row.user_id===user.id)likedByMe.add(row.comment_id)});
+ function addCommentLike(parent,id){
+  const btn=document.createElement('button');btn.type='button';btn.className='comment-like'+(likedByMe.has(id)?' liked':'');
+  let count=likeCounts.get(id)||0;let liked=likedByMe.has(id);
+  const paint=()=>{btn.textContent=(liked?'♥':'♡')+' '+count+' '+(count===1?'like':'likes');btn.classList.toggle('liked',liked)};paint();
+  btn.onclick=async()=>{
+   if(!user){openAuth();return}btn.disabled=true;
+   const result=liked?await supabase.from('comment_likes').delete().eq('comment_id',id).eq('user_id',user.id):await supabase.from('comment_likes').insert({comment_id:id,user_id:user.id});
+   btn.disabled=false;
+   if(result.error){notify('Could not update comment like: '+result.error.message);return}
+   liked=!liked;count=Math.max(0,count+(liked?1:-1));paint();
+  };
+  parent.append(btn);
+ }
  roots.forEach(c=>{
   const item=document.createElement('div');item.className='comment-item';
   const name=document.createElement('strong');name.textContent='@'+(c.profiles?.username||c.profiles?.display_name||'user');
@@ -98,14 +116,15 @@ async function openComments(p){
   const reply=document.createElement('button');reply.type='button';reply.textContent='Reply';reply.onclick=()=>{setReplyTarget(c);$('#commentInput').focus()};
   const replies=data.filter(x=>x.parent_comment_id===c.id);
   const count=document.createElement('small');count.className='muted';count.textContent=replies.length?replies.length+' '+(replies.length===1?'reply':'replies'):'';
-  tools.append(reply,count);item.append(name,body,tools);
+  tools.append(reply,count);addCommentLike(tools,c.id);item.append(name,body,tools);
   if(replies.length){
    const nested=document.createElement('div');nested.className='comment-replies';
    replies.forEach(replyRow=>{
     const row=document.createElement('div');row.className='comment-reply';
     const replyName=document.createElement('strong');replyName.textContent='@'+(replyRow.profiles?.username||replyRow.profiles?.display_name||'user');
     const replyBody=document.createElement('p');replyBody.textContent=replyRow.content;
-    row.append(replyName,replyBody);nested.append(row);
+    const replyTools=document.createElement('div');replyTools.className='comment-tools';addCommentLike(replyTools,replyRow.id);
+    row.append(replyName,replyBody,replyTools);nested.append(row);
    });
    item.append(nested);
   }
