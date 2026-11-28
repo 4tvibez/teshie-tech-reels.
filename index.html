@@ -225,13 +225,34 @@ async function loadProfile(){
  if(profileError){$('#profileContent').textContent='Could not load your profile: '+profileError.message;return}
  const {count}=await supabase.from('videos').select('*',{count:'exact',head:true}).eq('user_id',user.id);
  const avatar=p?.avatar_url?'<img class="profile-avatar" src="'+esc(p.avatar_url)+'" alt="Your profile photo or logo">':'<div class="avatar-placeholder">✦</div>';
- $('#profileContent').innerHTML='<div class="card" style="text-align:center"><div style="display:flex;justify-content:center;margin-bottom:12px">'+avatar+'</div><h2>'+(esc(p?.display_name||user.email))+'</h2><p class="muted">@'+esc(p?.username||'newcreator')+'</p><p>'+(count||0)+' videos</p><label class="gold" for="avatarFile" style="display:inline-block;cursor:pointer">Choose photo or logo</label><input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="field" style="margin-top:14px"><button class="gold" id="uploadAvatar" style="margin-top:8px">Save profile photo</button><p class="muted" id="avatarStatus">JPG, PNG, WEBP or GIF. Maximum 5 MB.</p></div><button class="gold" id="logout">Log out</button><div class="videoGrid" id="myVideos"></div>';
+ $('#profileContent').innerHTML='<div class="card" style="text-align:center"><div style="display:flex;justify-content:center;margin-bottom:12px">'+avatar+'</div><h2>'+(esc(p?.display_name||user.email))+'</h2><p class="muted">@'+esc(p?.username||'newcreator')+'</p><p>'+(count||0)+' videos</p><label class="gold" for="avatarFile" style="display:inline-block;cursor:pointer">Choose photo or logo</label><input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="field" style="margin-top:14px"><button class="gold" id="uploadAvatar" style="margin-top:8px">Save profile photo</button><p class="muted" id="avatarStatus">JPG, PNG, WEBP or GIF. Maximum 5 MB.</p></div><button class="gold" id="logout">Log out</button><h3>My videos</h3><div class="videoGrid" id="myVideos"></div><h3 style="margin-top:28px">★ Saved videos</h3><p class="muted" id="savedVideosStatus">Videos you save will appear here.</p><div class="videoGrid" id="savedVideos"></div>';
  $('#uploadAvatar').onclick=uploadAvatar;
  $('#logout').onclick=async()=>{await supabase.auth.signOut();user=null;viewingProfileReels=false;$('#accountBtn').textContent='Sign in';loadPosts();showPage('feed')};
  const {data:v,error}=await supabase.from('videos').select('id,user_id,video_url,caption,tags,created_at,profiles(id,username,display_name,avatar_url)').eq('user_id',user.id).order('created_at',{ascending:false});
  const grid=$('#myVideos');if(error){grid.textContent='Could not load your videos.';return}
- grid.innerHTML=(v||[]).map((x,i)=>'<button class="profile-tile" data-video-index="'+i+'"><video src="'+x.video_url+'" muted playsinline preload="metadata"></video><span>▶</span></button>').join('');
- grid.querySelectorAll('[data-video-index]').forEach(btn=>btn.onclick=()=>{posts=v;viewingProfileReels=true;showPage('feed');renderFeed();const index=Number(btn.dataset.videoIndex);const target=$('#feed').querySelectorAll('.post')[index];if(target){target.scrollIntoView({block:'start'});const video=target.querySelector('video');video.muted=true;video.play().catch(()=>{})}});
+ renderProfileVideoTiles(grid,v||[],'my');
+ const savedIds=JSON.parse(localStorage.getItem('ttr_saved')||'[]');
+ const savedGrid=$('#savedVideos');
+ const savedStatus=$('#savedVideosStatus');
+ if(!savedIds.length){savedStatus.textContent='You have not saved any videos yet. Tap ☆ Save on a reel to keep it here.';return}
+ const {data:savedRows,error:savedError}=await supabase.from('videos').select('id,user_id,video_url,caption,tags,created_at,profiles(id,username,display_name,avatar_url)').in('id',savedIds);
+ if(savedError){savedStatus.textContent='Could not load saved videos: '+savedError.message;return}
+ const savedVideos=(savedRows||[]).sort((a,b)=>savedIds.indexOf(a.id)-savedIds.indexOf(b.id));
+ if(!savedVideos.length){savedStatus.textContent='Your saved videos are no longer available.';return}
+ savedStatus.textContent=savedVideos.length+' saved '+(savedVideos.length===1?'video':'videos')+'.';
+ renderProfileVideoTiles(savedGrid,savedVideos,'saved');
+}
+function renderProfileVideoTiles(grid,list,type){
+ grid.innerHTML='';
+ if(!list.length){const empty=document.createElement('p');empty.className='muted';empty.textContent=type==='my'?'You have not uploaded any videos yet.':'';grid.append(empty);return}
+ list.forEach((item,index)=>{
+  const tile=document.createElement('button');tile.type='button';tile.className='profile-tile';
+  const video=document.createElement('video');video.src=item.video_url;video.muted=true;video.playsInline=true;video.preload='metadata';
+  const label=document.createElement('span');label.textContent='▶';
+  tile.append(video,label);
+  tile.onclick=()=>{posts=list.slice();viewingProfileReels=true;showPage('feed');renderFeed();const target=$('#feed').querySelectorAll('.post')[index];if(target){target.scrollIntoView({block:'start'});const player=target.querySelector('video');player.muted=true;player.play().catch(()=>{})}};
+  grid.append(tile);
+ });
 }
 async function uploadAvatar(){
  if(!user){openAuth();return}
