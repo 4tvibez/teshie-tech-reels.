@@ -37,8 +37,34 @@ const supabase=SUPABASE_URL&&SUPABASE_ANON_KEY?createClient(SUPABASE_URL,SUPABAS
 const $=s=>document.querySelector(s);let user=null,posts=[],mode='signin',currentFeed='forYou',viewingProfileReels=false,followingIds=new Set();
 $('#enter').onclick=()=>{$('#welcome').classList.add('hidden');$('#app').style.display='block';$('#nav').classList.remove('hidden');loadPosts();refreshNotificationBadge();};
 function notify(t){alert(t)}
-async function loadPosts(){if(user){const {data:followRows}=await supabase.from('follows').select('following_id').eq('follower_id',user.id);followingIds=new Set((followRows||[]).map(x=>x.following_id))}else{followingIds=new Set()}if(!supabase){$('#feed').innerHTML='<div class="empty"><h2>Welcome to Teshie Tech Reels</h2><p>Connect Supabase to activate shared videos and accounts.</p><button class="gold" id="loginPrompt">Sign in / Register</button></div>';$('#loginPrompt').onclick=openAuth;return}
-let q=supabase.from('videos').select('id,user_id,video_url,caption,tags,created_at,profiles(id,username,display_name,avatar_url)').order('created_at',{ascending:false});if(currentFeed==='following'&&user){const {data:f}=await supabase.from('follows').select('following_id').eq('follower_id',user.id);q=q.in('user_id',(f||[]).map(x=>x.following_id))}const {data,error}=await q;if(error){$('#feed').innerHTML='<div class="empty">Could not load videos.</div>';return}posts=data||[];renderFeed()}
+async function loadPosts(){
+ const feed=$('#feed');
+ if(!supabase){feed.innerHTML='<div class="empty"><h2>Welcome to Teshie Tech Reels</h2><p>Connect Supabase to activate shared videos and accounts.</p><button class="gold" id="loginPrompt">Sign in / Register</button></div>';$('#loginPrompt').onclick=openAuth;return}
+ feed.innerHTML='<div class="empty">Loading '+(currentFeed==='following'?'videos from creators you follow':'videos')+'...</div>';
+ try{
+  if(user){
+   const {data:followRows,error:followError}=await supabase.from('follows').select('following_id').eq('follower_id',user.id);
+   if(followError)throw followError;
+   followingIds=new Set((followRows||[]).map(x=>x.following_id).filter(Boolean));
+  }else followingIds=new Set();
+  let q=supabase.from('videos').select('id,user_id,video_url,caption,tags,created_at,profiles(id,username,display_name,avatar_url)').order('created_at',{ascending:false});
+  if(currentFeed==='following'){
+   if(!user){feed.innerHTML='<div class="empty"><h2>Sign in to see Following</h2><p>Sign in to watch videos from creators you follow.</p><button class="gold" id="followingLogin">Sign in</button></div>';$('#followingLogin').onclick=openAuth;return}
+   const ids=[...followingIds];
+   if(!ids.length){posts=[];feed.innerHTML='<div class="empty"><h2>Your Following feed is empty</h2><p>Follow creators from their videos to see their new reels here.</p></div>';return}
+   q=q.in('user_id',ids);
+  }
+  const {data,error}=await q;
+  if(error)throw error;
+  posts=data||[];
+  renderFeed();
+  if(currentFeed==='following'&&!posts.length)feed.innerHTML='<div class="empty"><h2>No videos from followed creators yet</h2><p>When creators you follow upload videos, they will appear here.</p></div>';
+ }catch(error){
+  console.error('TTR feed error:',error);
+  feed.innerHTML='<div class="empty"><h2>Could not load '+(currentFeed==='following'?'Following':'')+' feed</h2><p>'+esc(error.message||'Please try again.')+'</p><button class="gold" id="retryFeed">Try again</button></div>';
+  $('#retryFeed').onclick=loadPosts;
+ }
+}
 let feedObserver=null;
 function renderFeed(){
  const f=$('#feed');f.innerHTML='';
@@ -162,7 +188,7 @@ $('#authSubmit').onclick=async()=>{if(!supabase){$('#authMessage').textContent='
 if(supabase){const {data}=await supabase.auth.getSession();user=data.session?.user||null;$('#accountBtn').textContent=user?'Account':'Sign in';watchNotifications();supabase.auth.onAuthStateChange((event,s)=>{user=s?.user||null;$('#accountBtn').textContent=user?'Account':'Sign in';watchNotifications();if(event==='PASSWORD_RECOVERY'){mode='recovery';$('#authTitle').textContent='Choose a new password';$('#authPassword').value='';$('#authSubmit').textContent='Update password';$('#switchAuth').classList.add('hidden');$('#forgotPassword').classList.add('hidden');$('#authMessage').textContent='Enter your new password below.';$('#authModal').classList.remove('hidden')}});}
 $('#publish').onclick=async()=>{if(!supabase){notify('Connect Supabase first. See README.');return}if(!user){openAuth();return}const file=$('#videoFile').files[0];if(!file){notify('Choose a video first');return}if(file.size>100*1024*1024){notify('Please choose a video under 100 MB');return}$('#uploadStatus').textContent='Uploading...';const path=user.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');let {error}=await supabase.storage.from('reels').upload(path,file,{contentType:file.type});if(error){$('#uploadStatus').textContent=error.message;return}const {data:pub}=supabase.storage.from('reels').getPublicUrl(path);const tags=$('#hashtags').value.split(/[ ,#]+/).filter(Boolean);({error}=await supabase.from('videos').insert({user_id:user.id,video_url:pub.publicUrl,caption:$('#caption').value,tags}));$('#uploadStatus').textContent=error?.message||'Video published!';if(!error){$('#videoFile').value='';$('#caption').value='';$('#hashtags').value='';showPage('feed');loadPosts()}};
 function showPage(page){document.querySelectorAll('main>section').forEach(x=>x.classList.add('hidden'));if(page==='feed'){$('#feed').classList.remove('hidden');$('#feed').style.display='block'}else{$('#'+page).classList.remove('hidden');$('#feed').style.display='none'}document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));}
-document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll('[data-feed]').forEach(b=>b.onclick=()=>{currentFeed=b.dataset.feed;document.querySelectorAll('[data-feed]').forEach(x=>x.classList.toggle('active',x===b));loadPosts()});
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll('[data-feed]').forEach(b=>b.onclick=()=>{currentFeed=b.dataset.feed;viewingProfileReels=false;document.querySelectorAll('[data-feed]').forEach(x=>x.classList.toggle('active',x===b));showPage('feed');loadPosts()});
 let discoverPosts=[];
 function renderDiscoverVideos(list){
  discoverPosts=list||[];
