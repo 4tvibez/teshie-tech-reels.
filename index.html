@@ -30,6 +30,25 @@
 <div id="authModal" class="welcome hidden" style="background:#080808"><div class="card" style="width:min(420px,90vw);text-align:left"><h2 id="authTitle">Welcome back</h2><input id="authEmail" class="field" type="email" placeholder="Email"><input id="authPassword" class="field" type="password" placeholder="Password"><input id="authName" class="field" placeholder="Display name (for sign up)"><div class="row"><button class="gold" id="authSubmit">Sign in</button><button id="switchAuth">Create account</button><button id="closeAuth">Close</button></div><button id="forgotPassword" type="button" style="margin-top:10px;background:none;border:0;color:var(--gold);padding:6px 0">Forgot password?</button><p class="muted" id="authMessage"></p></div></div>
 
 <div id="commentsModal" class="hidden"><section class="comments-sheet"><div class="row" style="justify-content:space-between;align-items:center"><h3 id="commentsTitle" style="margin:4px 0 12px">Comments</h3><button id="closeComments" aria-label="Close comments">✕</button></div><div id="commentsList" class="muted">Loading comments...</div><div class="comment-compose"><input id="commentInput" maxlength="500" placeholder="Add a comment..."><button class="gold" id="sendComment">Post</button></div></section></div>
+<script>
+/* Keep page navigation responsive even while the Supabase module initializes. */
+(function(){
+ const nav=document.getElementById('nav');
+ if(!nav)return;
+ nav.addEventListener('click',function(event){
+  const button=event.target.closest('button[data-page]');
+  if(!button||!nav.contains(button))return;
+  const page=button.dataset.page;
+  const target=document.getElementById(page);
+  if(!target)return;
+  document.querySelectorAll('main>section').forEach(section=>section.classList.add('hidden'));
+  target.classList.remove('hidden');
+  const feed=document.getElementById('feed');
+  if(feed)feed.style.display=page==='feed'?'block':'none';
+  nav.querySelectorAll('button[data-page]').forEach(item=>item.classList.toggle('active',item===button));
+ });
+})();
+</script>
 <script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const SUPABASE_URL='https://ohkuzrcsekzebagwuniw.supabase.co',SUPABASE_ANON_KEY='sb_publishable_pLl2MB3T01QO6sKOvKmJLg_ICGzTk6V';
