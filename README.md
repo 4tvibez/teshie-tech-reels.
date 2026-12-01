@@ -24,3 +24,18 @@ This is a static site: open `index.html` or enable GitHub Pages (Settings → Pa
 
 ## Important
 This is a first working foundation, not a full TikTok-scale production system. Notifications currently display records in the notifications table; automated event creation, comments, moderation, reporting, video transcoding, private storage/CDN and robust download authorization should be added before a public launch. The browser app requires the Supabase project and SQL setup above before accounts and shared media can work.
+
+
+## 4. Install TTR as a Progressive Web App (PWA)
+The PWA upgrade adds:
+- `manifest.webmanifest` for the app name, theme and install metadata.
+- `service-worker.js` to cache only the app shell for basic offline loading.
+- `icons/ttr-icon.svg` for the TTR app icon.
+- An install button that appears in supported browsers when the browser offers installation.
+
+Deploy the site over HTTPS (Netlify provides HTTPS). Open the site in Chrome on Android and use the TTR install button when it appears, or Chrome's menu → Install app / Add to Home screen.
+
+**Offline limitation:** the app shell can load from cache, but Supabase login, feeds, uploads, realtime notifications and hosted videos still require an internet connection. The service worker deliberately does not cache private account data, Supabase API responses or user videos.
+
+## 5. Android APK (next stage)
+After the PWA is deployed and verified on its HTTPS URL, package it as an Android Trusted Web Activity (TWA). This requires a permanent HTTPS origin, an Android application ID, a signing key and a Digital Asset Links file at `/.well-known/assetlinks.json`. Do not generate the final APK until the production domain and Android package ID are confirmed.
