@@ -304,10 +304,13 @@ declare
   target_active boolean;
   joined boolean;
 begin
-  -- Moderation updates only change review fields; do not require the event to still be live.
-  if tg_op = 'UPDATE' and new.user_id = old.user_id and new.video_id = old.video_id
-      and new.event_id is not distinct from old.event_id
-      and new.mission_id is not distinct from old.mission_id then
+  -- Review updates may change only moderation fields. Submission identity is immutable.
+  if tg_op = 'UPDATE' then
+    if new.user_id <> old.user_id or new.video_id <> old.video_id
+        or new.event_id is distinct from old.event_id
+        or new.mission_id is distinct from old.mission_id then
+      raise exception 'Submission ownership, video and target cannot be changed.';
+    end if;
     return new;
   end if;
 
