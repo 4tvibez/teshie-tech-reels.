@@ -1,7 +1,8 @@
-const CACHE_NAME = 'ttr-shell-v1';
+const CACHE_NAME = 'ttr-shell-v2';
 const APP_SHELL = [
   './',
   './index.html',
+  './pulse.html',
   './manifest.webmanifest',
   './icons/ttr-icon.svg'
 ];
@@ -47,7 +48,7 @@ self.addEventListener('fetch', event => {
   }
 
   // Cache only the static app shell. Never cache API data, auth, or user videos.
-  const allowed = ['/','/index.html','/manifest.webmanifest','/icons/ttr-icon.svg'];
+  const allowed = ['/','/index.html','/pulse.html','/manifest.webmanifest','/icons/ttr-icon.svg'];
   if (!allowed.includes(url.pathname)) return;
 
   event.respondWith(
