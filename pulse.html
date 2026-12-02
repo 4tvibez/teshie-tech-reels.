@@ -321,7 +321,7 @@ $('authSubmit').addEventListener('click',async()=>{
   $('authSubmit').disabled = true;
   let result;
   if (authMode === 'signup') {
-    result = await db.auth.signUp({email,password,options:{data:{display_name:$('authName').value.trim()}}});
+    result = await db.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin + '/pulse.html',data:{display_name:$('authName').value.trim()}}});
   } else {
     result = await db.auth.signInWithPassword({email,password});
   }
