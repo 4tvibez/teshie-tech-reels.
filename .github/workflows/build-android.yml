@@ -54,6 +54,9 @@ jobs:
       - name: Create Android project
         run: npx cap add android
 
+      - name: Apply TTR black-and-gold launcher icon
+        run: node scripts/create-android-icons.mjs
+
       - name: Sync TTR into Android
         run: npx cap sync android
 
