@@ -247,7 +247,7 @@ async function openSubmission(kind,id) {
   $('submitModal').classList.remove('hidden');
 }
 async function showEntries(id) {
-  const {data,error} = await db.from('pulse_submissions').select('id,user_id,profiles(display_name,username),videos(video_url,caption)').eq('event_id',id).eq('status','approved');
+  const {data,error} = await db.from('pulse_submissions').select('id,user_id,profiles!pulse_submissions_user_id_fkey(display_name,username),videos(video_url,caption)').eq('event_id',id).eq('status','approved');
   if (error) { toast(error.message); return; }
   const content = data?.length ? data.map(s=>'<article class="card"><strong>'+esc(s.profiles?.display_name || s.profiles?.username || 'Creator')+'</strong><video class="video" controls playsinline src="'+esc(s.videos?.video_url || '')+'"></video><p>'+esc(s.videos?.caption || '')+'</p><button class="gold-btn" data-action="vote" data-id="'+esc(s.id)+'" data-event="'+esc(id)+'">Vote for this entry</button></article>').join('') : empty('No approved entries yet.');
   $('pageContent').innerHTML = '<div class="section-head"><h2>Event entries</h2><button class="pill" data-action="tab-arena">Back to Arena</button></div><div class="grid">'+content+'</div>';
