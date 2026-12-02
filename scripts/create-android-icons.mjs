@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 const root = new URL('../', import.meta.url);
@@ -19,9 +20,9 @@ const densities = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
 for (const [density, size] of Object.entries(densities)) {
   const dir = new URL(`mipmap-${density}/`, androidRes);
   await mkdir(dir, { recursive: true });
-  await sharp(Buffer.from(fullSvg)).resize(size, size).png().toFile(new URL('ic_launcher.png', dir));
-  await sharp(Buffer.from(fullSvg)).resize(size, size).png().toFile(new URL('ic_launcher_round.png', dir));
-  await sharp(Buffer.from(foregroundSvg)).resize(size * 4, size * 4).png().toFile(new URL('ic_launcher_foreground.png', dir));
+  await sharp(Buffer.from(fullSvg)).resize(size, size).png().toFile(fileURLToPath(new URL('ic_launcher.png', dir)));
+  await sharp(Buffer.from(fullSvg)).resize(size, size).png().toFile(fileURLToPath(new URL('ic_launcher_round.png', dir)));
+  await sharp(Buffer.from(foregroundSvg)).resize(size * 4, size * 4).png().toFile(fileURLToPath(new URL('ic_launcher_foreground.png', dir)));
 }
 const adaptiveDir = new URL('mipmap-anydpi-v26/', androidRes);
 await mkdir(adaptiveDir, { recursive: true });
