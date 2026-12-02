@@ -341,7 +341,25 @@ async function performDiscoverSearch(){
 }
 $('#searchButton').onclick=performDiscoverSearch;
 $('#search').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();performDiscoverSearch()}});
-$('#search').oninput=()=>{if(!$('#search').value.trim())$('#discoverResults').innerHTML='<p class="muted">Enter a username, creator name or caption, then tap Search.</p>'};
+let discoverSearchTimer=null;
+let discoverSearchSequence=0;
+const originalDiscoverSearch=performDiscoverSearch;
+performDiscoverSearch=async function(){
+ const sequence=++discoverSearchSequence;
+ const term=$('#search').value.trim();
+ await originalDiscoverSearch();
+ if(sequence!==discoverSearchSequence)return;
+};
+$('#search').oninput=()=>{
+ clearTimeout(discoverSearchTimer);
+ const term=$('#search').value.trim();
+ if(!term){
+  discoverSearchSequence++;
+  $('#discoverResults').innerHTML='<p class="muted">Start typing a username or creator name to see matching accounts.</p>';
+  return;
+ }
+ discoverSearchTimer=setTimeout(()=>performDiscoverSearch(),250);
+};
 async function loadProfile(){
  if(!supabase||!user){$('#profileContent').innerHTML='<div class="card"><h2>Your profile</h2><p class="muted">Sign in to view your profile and uploaded videos.</p><button class="gold" id="profileLogin">Sign in</button></div>';$('#profileLogin').onclick=openAuth;return;}
  const {data:p,error:profileError}=await supabase.from('profiles').select('*').eq('id',user.id).maybeSingle();
