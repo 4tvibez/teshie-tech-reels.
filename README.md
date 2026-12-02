@@ -39,3 +39,20 @@ Deploy the site over HTTPS (Netlify provides HTTPS). Open the site in Chrome on 
 
 ## 5. Android APK (next stage)
 After the PWA is deployed and verified on its HTTPS URL, package it as an Android Trusted Web Activity (TWA). This requires a permanent HTTPS origin, an Android application ID, a signing key and a Digital Asset Links file at `/.well-known/assetlinks.json`. Do not generate the final APK until the production domain and Android package ID are confirmed.
+
+
+## 6. TTR Pulse (isolated test)
+The Pulse experience is available at `pulse.html` and is linked from the existing TTR header. It is a separate test surface with:
+- Pulse home: live/upcoming events, missions and recent videos
+- TTR Arena: event participation, video submissions and voting
+- TTR Stories: recent creator videos
+- TTR World: creator discovery
+- Creator Hub: video uploads, creator progress and activity submissions
+
+The Pulse test page uses the separate Supabase project `TTR Pulse Test` (`asxqbuepflctacxxczwj`). It does not use or modify the original live Teshie Tech Reels project. New test accounts automatically receive a profile. Test media is stored in the test project's `reels` and `avatars` buckets.
+
+The test project schema is tracked in timestamped migrations under `supabase/migrations/`. Apply them in timestamp order only to the test project. Do not apply these test migrations to the original live project until the full feature has been reviewed and explicitly approved.
+
+Preview deployment: https://teshie-tech-reels-git-feature-ttr-pulse-foundation-4-tvibez.vercel.app/pulse.html
+
+**Testing note:** the preview page is deployed and the Pulse database migrations/advisors have been checked. A real account sign-up, upload and event-voting flow still needs a manual test before this PR is merged or the feature is promoted.
