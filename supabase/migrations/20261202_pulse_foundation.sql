@@ -148,7 +148,7 @@ as $$
     select 1 from public.creator_verifications v
     where v.user_id = p_user_id and v.status = 'verified'
   );
-$;
+$$;
 
 -- Verification is recalculated by trusted database triggers.
 -- The current videos table has no visibility column and its SELECT policy is public,
@@ -314,7 +314,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists pulse_participant_validate on public.pulse_participants;
 create trigger pulse_participant_validate before insert on public.pulse_participants
 for each row execute function public.pulse_validate_participant();
