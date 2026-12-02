@@ -51,8 +51,17 @@
 </script>
 <script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import {Capacitor} from 'https://cdn.jsdelivr.net/npm/@capacitor/core@7.4.3/+esm';
+import {Preferences} from 'https://cdn.jsdelivr.net/npm/@capacitor/preferences@7.0.1/+esm';
 const SUPABASE_URL='https://ohkuzrcsekzebagwuniw.supabase.co',SUPABASE_ANON_KEY='sb_publishable_pLl2MB3T01QO6sKOvKmJLg_ICGzTk6V';
-const supabase=SUPABASE_URL&&SUPABASE_ANON_KEY?createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+const nativeSessionStorage=Capacitor.isNativePlatform()?{
+ getItem:async(key)=>(await Preferences.get({key})).value,
+ setItem:async(key,value)=>{await Preferences.set({key,value})},
+ removeItem:async(key)=>{await Preferences.remove({key})}
+}:undefined;
+const supabase=SUPABASE_URL&&SUPABASE_ANON_KEY?createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{
+ auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,...(nativeSessionStorage?{storage:nativeSessionStorage}:{})}
+}):null;
 const $=s=>document.querySelector(s);let user=null,posts=[],mode='signin',currentFeed='forYou',viewingProfileReels=false,followingIds=new Set();
 $('#enter').onclick=()=>{$('#welcome').classList.add('hidden');$('#app').style.display='block';$('#nav').classList.remove('hidden');loadPosts();refreshNotificationBadge();};
 function notify(t){alert(t)}
