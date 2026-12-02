@@ -230,8 +230,9 @@ function openAuth(){$('#authModal').classList.remove('hidden')}
 $('#accountBtn').onclick=openAuth;$('#closeAuth').onclick=()=>$('#authModal').classList.add('hidden');$('#switchAuth').onclick=()=>{mode=mode==='signin'?'signup':'signin';$('#authTitle').textContent=mode==='signin'?'Welcome back':'Create your account';$('#authSubmit').textContent=mode==='signin'?'Sign in':'Sign up';$('#authName').classList.toggle('hidden',mode==='signin');$('#switchAuth').textContent=mode==='signin'?'Create account':'I already have an account'};
 $('#forgotPassword').onclick=async()=>{const email=$('#authEmail').value.trim();if(!email){$('#authMessage').textContent='Enter your account email first.';return}const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'});$('#authMessage').textContent=error?'Could not send reset email: '+error.message:'Password reset email sent. Open the email and follow its link to return here and choose a new password.'};
 $('#authSubmit').onclick=async()=>{if(!supabase){$('#authMessage').textContent='Backend is not connected yet. Follow the Supabase setup in README.';return}const email=$('#authEmail').value.trim(),password=$('#authPassword').value;let r;if(mode==='recovery'){if(password.length<6){$('#authMessage').textContent='Use a password with at least 6 characters.';return}r=await supabase.auth.updateUser({password});$('#authMessage').textContent=r.error?.message||'Password updated successfully. You are signed in.';if(!r.error){mode='signin';$('#authPassword').value='';$('#authModal').classList.add('hidden');loadPosts();loadProfile()}return}r=mode==='signup'?await supabase.auth.signUp({email,password,options:{data:{display_name:$('#authName').value}}}):await supabase.auth.signInWithPassword({email,password});$('#authMessage').textContent=r.error?.message||'Check your email if confirmation is enabled.';if(r.data.user){user=r.data.user;$('#accountBtn').textContent='Account';$('#authModal').classList.add('hidden');watchNotifications();refreshNotificationBadge();loadPosts();loadProfile()}};
-if(supabase){try{const {data}=await supabase.auth.getSession();user=data.session?.user||null;}catch(error){console.error('TTR session initialization failed:',error);user=null;}$('#accountBtn').textContent=user?'Account':'Sign in';watchNotifications();supabase.auth.onAuthStateChange((event,s)=>{user=s?.user||null;$('#accountBtn').textContent=user?'Account':'Sign in';watchNotifications();if(event==='PASSWORD_RECOVERY'){mode='recovery';$('#authTitle').textContent='Choose a new password';$('#authPassword').value='';$('#authSubmit').textContent='Update password';$('#switchAuth').classList.add('hidden');$('#forgotPassword').classList.add('hidden');$('#authMessage').textContent='Enter your new password below.';$('#authModal').classList.remove('hidden')}});}
-$('#publish').onclick=async()=>{if(!supabase){notify('Connect Supabase first. See README.');return}if(!user){openAuth();return}const file=$('#videoFile').files[0];if(!file){notify('Choose a video first');return}if(file.size>100*1024*1024){notify('Please choose a video under 100 MB');return}$('#uploadStatus').textContent='Uploading...';const path=user.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');let {error}=await supabase.storage.from('reels').upload(path,file,{contentType:file.type});if(error){$('#uploadStatus').textContent=error.message;return}const {data:pub}=supabase.storage.from('reels').getPublicUrl(path);const tags=$('#hashtags').value.split(/[ ,#]+/).filter(Boolean);({error}=await supabase.from('videos').insert({user_id:user.id,video_url:pub.publicUrl,caption:$('#caption').value,tags}));$('#uploadStatus').textContent=error?.message||'Video published!';if(!error){$('#videoFile').value='';$('#caption').value='';$('#hashtags').value='';showPage('feed');loadPosts()}};
+function updateUploadStatus(){const status=$('#uploadStatus');if(status)status.textContent=user?'Choose a video, add a caption and publish it to the community.':'Sign in to publish videos to the community.';}
+if(supabase){try{const {data}=await supabase.auth.getSession();user=data.session?.user||null;}catch(error){console.error('TTR session initialization failed:',error);user=null;}$('#accountBtn').textContent=user?'Account':'Sign in';updateUploadStatus();watchNotifications();supabase.auth.onAuthStateChange((event,s)=>{user=s?.user||null;$('#accountBtn').textContent=user?'Account':'Sign in';updateUploadStatus();watchNotifications();if(event==='PASSWORD_RECOVERY'){mode='recovery';$('#authTitle').textContent='Choose a new password';$('#authPassword').value='';$('#authSubmit').textContent='Update password';$('#switchAuth').classList.add('hidden');$('#forgotPassword').classList.add('hidden');$('#authMessage').textContent='Enter your new password below.';$('#authModal').classList.remove('hidden')}});}
+$('#publish').onclick=async()=>{if(!supabase){notify('Connect Supabase first. See README.');return}if(!user){openAuth();return}const file=$('#videoFile').files[0];if(!file){notify('Choose a video first');return}if(file.size>100*1024*1024){notify('Please choose a video under 100 MB');return}$('#publish').disabled=true;$('#uploadStatus').textContent='Uploading video...';try{const path=user.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');let {error}=await supabase.storage.from('reels').upload(path,file,{contentType:file.type});if(error){$('#uploadStatus').textContent='Upload failed: '+error.message;return}const {data:pub}=supabase.storage.from('reels').getPublicUrl(path);const tags=$('#hashtags').value.split(/[ ,#]+/).filter(Boolean);({error}=await supabase.from('videos').insert({user_id:user.id,video_url:pub.publicUrl,caption:$('#caption').value,tags}));$('#uploadStatus').textContent=error?'Video uploaded but could not be published: '+error.message:'Video published successfully!';if(!error){$('#videoFile').value='';$('#caption').value='';$('#hashtags').value='';showPage('feed');loadPosts()}}catch(error){console.error('TTR upload failed:',error);$('#uploadStatus').textContent='Upload failed: '+(error.message||'Please try again.')}finally{$('#publish').disabled=false}};
 
 let discoverPosts=[];
 function renderDiscoverVideos(list){
@@ -261,42 +262,52 @@ function renderDiscoverVideos(list){
  results.append(section);
 }
 $('#search').oninput=async()=>{
- if(!supabase)return;
- const term=$('#search').value.trim().replace(/^#/,'').replace(/[(),]/g,' ').trim();
+ const term=$('#search').value.trim().replace(/^#/,'').trim();
  const results=$('#discoverResults');
  if(!term){discoverPosts=[];results.innerHTML='<p class="muted">Search for creators, captions or hashtags to find videos.</p>';return}
+ if(!supabase){results.textContent='Search is unavailable because the database is not connected.';return}
  results.innerHTML='<p class="muted">Searching creators and videos...</p>';
- const [people,videos]=await Promise.all([
-  supabase.from('profiles').select('id,username,display_name,avatar_url').or('username.ilike.%'+term+'%,display_name.ilike.%'+term+'%').limit(20),
-  supabase.from('videos').select('id,user_id,video_url,caption,tags,created_at,profiles(id,username,display_name,avatar_url)').or('caption.ilike.%'+term+'%,tags.cs.{'+term+'}').order('created_at',{ascending:false}).limit(30)
- ]);
- if(people.error&&videos.error){results.textContent='Search failed: '+people.error.message;return}
- results.innerHTML='';
- const users=people.data||[];
- if(users.length){
-  const heading=document.createElement('h3');heading.textContent='Creators';results.append(heading);
-  users.forEach(person=>{
-   const card=document.createElement('button');card.type='button';card.className='card';card.style='width:100%;display:flex;gap:12px;align-items:center;text-align:left;color:white;margin:8px 0;padding:12px';
-   if(person.avatar_url){const avatar=document.createElement('img');avatar.src=person.avatar_url;avatar.alt='';avatar.style='width:48px;height:48px;border-radius:50%;object-fit:cover';card.append(avatar)}
-   const info=document.createElement('span');info.style='display:block;min-width:0';
-   const name=document.createElement('strong');name.textContent=person.display_name||person.username||'Creator';
-   const handle=document.createElement('small');handle.className='muted';handle.style='display:block';handle.textContent='@'+(person.username||'creator')+' · View videos';
-   info.append(name,handle);card.append(info);
-   card.onclick=async()=>{
-    results.innerHTML='<p class="muted">Loading videos from @'+(person.username||'creator')+'...</p>';
-    const {data,error}=await supabase.from('videos').select('id,user_id,video_url,caption,tags,created_at,profiles(id,username,display_name,avatar_url)').eq('user_id',person.id).order('created_at',{ascending:false}).limit(30);
-    if(error){results.textContent='Could not load this creator: '+error.message;return}
-    results.innerHTML='';
-    const back=document.createElement('button');back.textContent='← Back to search results';back.onclick=()=>$('#search').dispatchEvent(new Event('input'));results.append(back);
-    const title=document.createElement('h3');title.textContent=(person.display_name||person.username||'Creator')+' videos';results.append(title);
-    renderDiscoverVideos(data||[]);
-   };
-   results.append(card);
-  });
- }else{
-  const noPeople=document.createElement('p');noPeople.className='muted';noPeople.textContent='No creators matched this search.';results.append(noPeople);
+ try{
+  const safeTerm=term.replace(/[%,_]/g,' ').trim();
+  const [people,videos]=await Promise.all([
+   supabase.from('profiles').select('id,username,display_name,avatar_url').or('username.ilike.%'+safeTerm+'%,display_name.ilike.%'+safeTerm+'%').limit(20),
+   supabase.from('videos').select('id,user_id,video_url,caption,tags,created_at,profiles(id,username,display_name,avatar_url)').ilike('caption','%'+safeTerm+'%').order('created_at',{ascending:false}).limit(30)
+  ]);
+  if(people.error)console.warn('TTR creator search:',people.error.message);
+  if(videos.error)console.warn('TTR video search:',videos.error.message);
+  results.innerHTML='';
+  const users=people.data||[];
+  if(users.length){
+   const heading=document.createElement('h3');heading.textContent='Creators';results.append(heading);
+   users.forEach(person=>{
+    const card=document.createElement('button');card.type='button';card.className='card';card.style='width:100%;display:flex;gap:12px;align-items:center;text-align:left;color:white;margin:8px 0;padding:12px';
+    if(person.avatar_url){const avatar=document.createElement('img');avatar.src=person.avatar_url;avatar.alt='';avatar.style='width:48px;height:48px;border-radius:50%;object-fit:cover';card.append(avatar)}
+    const info=document.createElement('span');info.style='display:block;min-width:0';
+    const name=document.createElement('strong');name.textContent=person.display_name||person.username||'Creator';
+    const handle=document.createElement('small');handle.className='muted';handle.style='display:block';handle.textContent='@'+(person.username||'creator')+' · View videos';
+    info.append(name,handle);card.append(info);
+    card.onclick=async()=>{
+     results.innerHTML='<p class="muted">Loading videos from @'+(person.username||'creator')+'...</p>';
+     const {data,error}=await supabase.from('videos').select('id,user_id,video_url,caption,tags,created_at,profiles(id,username,display_name,avatar_url)').eq('user_id',person.id).order('created_at',{ascending:false}).limit(30);
+     if(error){results.textContent='Could not load this creator: '+error.message;return}
+     results.innerHTML='';
+     const back=document.createElement('button');back.textContent='← Back to search results';back.onclick=()=>$('#search').dispatchEvent(new Event('input'));results.append(back);
+     const title=document.createElement('h3');title.textContent=(person.display_name||person.username||'Creator')+' videos';results.append(title);
+     renderDiscoverVideos(data||[]);
+    };
+    results.append(card);
+   });
+  }
+  if(videos.error){
+   const err=document.createElement('p');err.className='muted';err.textContent='Video search error: '+videos.error.message;results.append(err);
+  }else renderDiscoverVideos(videos.data||[]);
+  if(!users.length&&!videos.data?.length){
+   const empty=document.createElement('p');empty.className='muted';empty.textContent=people.error?'Creator search error: '+people.error.message:'No creators or videos matched "'+term+'". Check the spelling and try again.';results.prepend(empty);
+  }
+ }catch(error){
+  console.error('TTR Discover search failed:',error);
+  results.textContent='Search failed: '+(error.message||'Please try again.');
  }
- if(videos.error){const err=document.createElement('p');err.className='muted';err.textContent='Video search unavailable: '+videos.error.message;results.append(err)}else renderDiscoverVideos(videos.data||[]);
 };
 async function loadProfile(){
  if(!supabase||!user){$('#profileContent').innerHTML='<div class="card"><h2>Your profile</h2><p class="muted">Sign in to view your profile and uploaded videos.</p><button class="gold" id="profileLogin">Sign in</button></div>';$('#profileLogin').onclick=openAuth;return;}
