@@ -25,7 +25,7 @@
 .comment-replies{margin:8px 0 0 14px;padding-left:12px;border-left:2px solid #3a3323}.comment-reply{padding:8px 0;border-bottom:1px solid #292929}.comment-tools{display:flex;gap:14px;align-items:center;margin-top:5px}.comment-tools button{color:var(--gold);font-size:12px;font-weight:700}.comment-like{color:#f1f1f1!important;font-size:12px;font-weight:700;padding:3px 0}.comment-like.liked{color:#ff5575!important}.replying-label{color:var(--gold);font-size:12px;padding:4px 8px 0}.comment-compose{display:flex;gap:8px;padding-top:10px;border-top:1px solid #333}.comment-compose input{flex:1;min-width:0;background:#080808;border:1px solid #444;border-radius:22px;color:white;padding:12px}.notification-badge{display:inline-flex!important;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 6px;border-radius:999px;background:#ff1744;color:#fff;font-size:11px;font-weight:900;line-height:1;box-shadow:0 0 0 2px #111}.notification-badge.hidden{display:none!important}
 </style></head><body>
 <section class="welcome" id="welcome"><img class="logo" id="schoolLogo" alt="Teshie Technical Institute logo" src="school-logo.jpg" onerror="this.style.display='none'"><h1>TESHIE TECH REELS</h1><p class="muted">Your school. Your creativity. Your community.</p><button class="gold" id="enter">ENTER REELS</button><button class="gold hidden" id="installApp" type="button" style="margin-top:12px">INSTALL TTR APP</button><p class="muted" style="font-size:11px;margin-top:24px">A community made for creators</p></section>
-<main class="app" id="app"><header class="top"><span class="brand">TTR ✦</span><div class="tabs"><button class="active" data-feed="forYou">For You</button><button data-feed="following">Following</button></div><button id="accountBtn">Sign in</button></header><section id="feed" class="feed"></section><section id="discover" class="page hidden"><h2>Discover</h2><input class="field" id="search" placeholder="Search creators or #hashtags"><div id="discoverResults"></div><h3>Trending tags</h3><div class="row" id="tags"></div></section><section id="activity" class="page hidden"><div class="row" style="justify-content:space-between;align-items:center"><h2>Notifications</h2><button id="refreshActivity">Refresh</button></div><div id="activityList" class="card muted">Your likes, follows and comments will appear here.</div></section><section id="profile" class="page hidden"><div id="profileContent"></div></section><section id="upload" class="page hidden"><h2>Upload a video</h2><div class="card"><input id="videoFile" type="file" accept="video/*" class="field"><input id="caption" class="field" maxlength="180" placeholder="Write a caption..."><input id="hashtags" class="field" placeholder="Tags e.g. school, coding, teshie"><button class="gold" id="publish">Publish video</button><p class="muted" id="uploadStatus">Sign in to publish videos to the community.</p></div></section></main>
+<main class="app" id="app"><header class="top"><span class="brand">TTR ✦</span><div class="tabs"><button class="active" data-feed="forYou">For You</button><button data-feed="following">Following</button></div><button id="accountBtn">Sign in</button></header><section id="feed" class="feed"></section><section id="discover" class="page hidden"><h2>Discover</h2><div class="row" style="align-items:center"><input class="field" id="search" placeholder="Search creators or #hashtags" style="flex:1;min-width:0"><button class="gold" id="searchButton" type="button">Search</button></div><div id="discoverResults"><p class="muted">Enter a username, creator name or caption, then tap Search.</p></div><h3>Trending tags</h3><div class="row" id="tags"></div></section><section id="activity" class="page hidden"><div class="row" style="justify-content:space-between;align-items:center"><h2>Notifications</h2><button id="refreshActivity">Refresh</button></div><div id="activityList" class="card muted">Your likes, follows and comments will appear here.</div></section><section id="profile" class="page hidden"><div id="profileContent"></div></section><section id="upload" class="page hidden"><h2>Upload a video</h2><div class="card"><input id="videoFile" type="file" accept="video/*" class="field"><input id="caption" class="field" maxlength="180" placeholder="Write a caption..."><input id="hashtags" class="field" placeholder="Tags e.g. school, coding, teshie"><button class="gold" id="publish">Publish video</button><p class="muted" id="uploadStatus">Sign in to publish videos to the community.</p></div></section></main>
 <nav class="nav hidden" id="nav"><button data-page="feed" class="active"><b>⌂</b>Home</button><button data-page="discover"><b>⌕</b>Discover</button><button data-page="upload"><b>＋</b>Upload</button><button data-page="activity" style="position:relative"><b>♡</b><span>Activity</span><span id="notificationBadge" class="notification-badge hidden" aria-label="Unread notifications" style="position:absolute;top:-5px;right:7px;z-index:10;min-width:22px;height:22px;background:#ff1744;border:2px solid #111;box-shadow:0 0 0 2px #ff1744;color:#fff;font-size:12px">0</span></button><button data-page="profile"><b>◉</b>Profile</button></nav>
 <div id="authModal" class="welcome hidden" style="background:#080808"><div class="card" style="width:min(420px,90vw);text-align:left"><h2 id="authTitle">Welcome back</h2><input id="authEmail" class="field" type="email" placeholder="Email"><input id="authPassword" class="field" type="password" placeholder="Password"><input id="authName" class="field" placeholder="Display name (for sign up)"><div class="row"><button class="gold" id="authSubmit">Sign in</button><button id="switchAuth">Create account</button><button id="closeAuth">Close</button></div><button id="forgotPassword" type="button" style="margin-top:10px;background:none;border:0;color:var(--gold);padding:6px 0">Forgot password?</button><p class="muted" id="authMessage"></p></div></div>
 
@@ -232,7 +232,36 @@ $('#forgotPassword').onclick=async()=>{const email=$('#authEmail').value.trim();
 $('#authSubmit').onclick=async()=>{if(!supabase){$('#authMessage').textContent='Backend is not connected yet. Follow the Supabase setup in README.';return}const email=$('#authEmail').value.trim(),password=$('#authPassword').value;let r;if(mode==='recovery'){if(password.length<6){$('#authMessage').textContent='Use a password with at least 6 characters.';return}r=await supabase.auth.updateUser({password});$('#authMessage').textContent=r.error?.message||'Password updated successfully. You are signed in.';if(!r.error){mode='signin';$('#authPassword').value='';$('#authModal').classList.add('hidden');loadPosts();loadProfile()}return}r=mode==='signup'?await supabase.auth.signUp({email,password,options:{data:{display_name:$('#authName').value}}}):await supabase.auth.signInWithPassword({email,password});$('#authMessage').textContent=r.error?.message||'Check your email if confirmation is enabled.';if(r.data.user){user=r.data.user;$('#accountBtn').textContent='Account';$('#authModal').classList.add('hidden');watchNotifications();refreshNotificationBadge();loadPosts();loadProfile()}};
 function updateUploadStatus(){const status=$('#uploadStatus');if(status)status.textContent=user?'Choose a video, add a caption and publish it to the community.':'Sign in to publish videos to the community.';}
 if(supabase){try{const {data}=await supabase.auth.getSession();user=data.session?.user||null;}catch(error){console.error('TTR session initialization failed:',error);user=null;}$('#accountBtn').textContent=user?'Account':'Sign in';updateUploadStatus();watchNotifications();supabase.auth.onAuthStateChange((event,s)=>{user=s?.user||null;$('#accountBtn').textContent=user?'Account':'Sign in';updateUploadStatus();watchNotifications();if(event==='PASSWORD_RECOVERY'){mode='recovery';$('#authTitle').textContent='Choose a new password';$('#authPassword').value='';$('#authSubmit').textContent='Update password';$('#switchAuth').classList.add('hidden');$('#forgotPassword').classList.add('hidden');$('#authMessage').textContent='Enter your new password below.';$('#authModal').classList.remove('hidden')}});}
-$('#publish').onclick=async()=>{if(!supabase){notify('Connect Supabase first. See README.');return}if(!user){openAuth();return}const file=$('#videoFile').files[0];if(!file){notify('Choose a video first');return}if(file.size>100*1024*1024){notify('Please choose a video under 100 MB');return}$('#publish').disabled=true;$('#uploadStatus').textContent='Uploading video...';try{const path=user.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');let {error}=await supabase.storage.from('reels').upload(path,file,{contentType:file.type});if(error){$('#uploadStatus').textContent='Upload failed: '+error.message;return}const {data:pub}=supabase.storage.from('reels').getPublicUrl(path);const tags=$('#hashtags').value.split(/[ ,#]+/).filter(Boolean);({error}=await supabase.from('videos').insert({user_id:user.id,video_url:pub.publicUrl,caption:$('#caption').value,tags}));$('#uploadStatus').textContent=error?'Video uploaded but could not be published: '+error.message:'Video published successfully!';if(!error){$('#videoFile').value='';$('#caption').value='';$('#hashtags').value='';showPage('feed');loadPosts()}}catch(error){console.error('TTR upload failed:',error);$('#uploadStatus').textContent='Upload failed: '+(error.message||'Please try again.')}finally{$('#publish').disabled=false}};
+$('#publish').onclick=async()=>{
+ const btn=$('#publish'),status=$('#uploadStatus');
+ btn.disabled=true;status.textContent='Checking your sign-in...';
+ try{
+  if(!supabase){status.textContent='Backend is not connected.';return}
+  const {data:authData,error:authError}=await supabase.auth.getUser();
+  if(authError)throw authError;
+  user=authData.user||null;
+  if(!user){status.textContent='Your sign-in session is not active. Please sign in again, then return to Upload.';openAuth();return}
+  const file=$('#videoFile').files?.[0];
+  if(!file){status.textContent='Please choose a video file first.';return}
+  if(!file.type.startsWith('video/')){status.textContent='Please select a valid video file.';return}
+  if(file.size>100*1024*1024){status.textContent='Please choose a video under 100 MB.';return}
+  status.textContent='Uploading '+file.name+'...';
+  const path=user.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const {error:storageError}=await supabase.storage.from('reels').upload(path,file,{contentType:file.type||'video/mp4'});
+  if(storageError)throw new Error('Storage upload failed: '+storageError.message);
+  status.textContent='Video uploaded. Publishing it to the community...';
+  const {data:pub}=supabase.storage.from('reels').getPublicUrl(path);
+  const tags=$('#hashtags').value.split(/[ ,#]+/).filter(Boolean);
+  const {error:insertError}=await supabase.from('videos').insert({user_id:user.id,video_url:pub.publicUrl,caption:$('#caption').value,tags});
+  if(insertError)throw new Error('Video uploaded, but publishing failed: '+insertError.message);
+  status.textContent='Video published successfully!';
+  $('#videoFile').value='';$('#caption').value='';$('#hashtags').value='';
+  showPage('feed');await loadPosts();
+ }catch(error){
+  console.error('TTR upload failed:',error);
+  status.textContent='Upload error: '+(error.message||'Please try again.');
+ }finally{btn.disabled=false}
+};
 
 let discoverPosts=[];
 function renderDiscoverVideos(list){
@@ -261,22 +290,23 @@ function renderDiscoverVideos(list){
  });
  results.append(section);
 }
-$('#search').oninput=async()=>{
- const term=$('#search').value.trim().replace(/^#/,'').trim();
+async function performDiscoverSearch(){
+ const term=$('#search').value.trim().replace(/^#/,'');
  const results=$('#discoverResults');
- if(!term){discoverPosts=[];results.innerHTML='<p class="muted">Search for creators, captions or hashtags to find videos.</p>';return}
- if(!supabase){results.textContent='Search is unavailable because the database is not connected.';return}
- results.innerHTML='<p class="muted">Searching creators and videos...</p>';
+ if(!term){results.innerHTML='<p class="muted">Enter a username, creator name or caption to search.</p>';return}
+ if(!supabase){results.textContent='Search unavailable: database is not connected.';return}
+ results.innerHTML='<p class="muted">Searching for "'+esc(term)+'"... Please wait.</p>';
  try{
-  const safeTerm=term.replace(/[%,_]/g,' ').trim();
-  const [people,videos]=await Promise.all([
-   supabase.from('profiles').select('id,username,display_name,avatar_url').or('username.ilike.%'+safeTerm+'%,display_name.ilike.%'+safeTerm+'%').limit(20),
-   supabase.from('videos').select('id,user_id,video_url,caption,tags,created_at,profiles(id,username,display_name,avatar_url)').ilike('caption','%'+safeTerm+'%').order('created_at',{ascending:false}).limit(30)
+  const pattern='%'+term.replace(/[%,_]/g,' ').trim()+'%';
+  const [byUsername,byName,videos]=await Promise.all([
+   supabase.from('profiles').select('id,username,display_name,avatar_url').ilike('username',pattern).limit(20),
+   supabase.from('profiles').select('id,username,display_name,avatar_url').ilike('display_name',pattern).limit(20),
+   supabase.from('videos').select('id,user_id,video_url,caption,tags,created_at,profiles(id,username,display_name,avatar_url)').ilike('caption',pattern).order('created_at',{ascending:false}).limit(30)
   ]);
-  if(people.error)console.warn('TTR creator search:',people.error.message);
-  if(videos.error)console.warn('TTR video search:',videos.error.message);
+  const profileError=byUsername.error||byName.error;
+  if(profileError)console.warn('TTR profile search error:',profileError.message);
+  const users=[...(byUsername.data||[]),...(byName.data||[])].filter((person,index,all)=>all.findIndex(p=>p.id===person.id)===index);
   results.innerHTML='';
-  const users=people.data||[];
   if(users.length){
    const heading=document.createElement('h3');heading.textContent='Creators';results.append(heading);
    users.forEach(person=>{
@@ -287,11 +317,11 @@ $('#search').oninput=async()=>{
     const handle=document.createElement('small');handle.className='muted';handle.style='display:block';handle.textContent='@'+(person.username||'creator')+' · View videos';
     info.append(name,handle);card.append(info);
     card.onclick=async()=>{
-     results.innerHTML='<p class="muted">Loading videos from @'+(person.username||'creator')+'...</p>';
+     results.innerHTML='<p class="muted">Loading videos from this creator...</p>';
      const {data,error}=await supabase.from('videos').select('id,user_id,video_url,caption,tags,created_at,profiles(id,username,display_name,avatar_url)').eq('user_id',person.id).order('created_at',{ascending:false}).limit(30);
      if(error){results.textContent='Could not load this creator: '+error.message;return}
      results.innerHTML='';
-     const back=document.createElement('button');back.textContent='← Back to search results';back.onclick=()=>$('#search').dispatchEvent(new Event('input'));results.append(back);
+     const back=document.createElement('button');back.type='button';back.textContent='← Back to search results';back.onclick=performDiscoverSearch;results.append(back);
      const title=document.createElement('h3');title.textContent=(person.display_name||person.username||'Creator')+' videos';results.append(title);
      renderDiscoverVideos(data||[]);
     };
@@ -302,13 +332,16 @@ $('#search').oninput=async()=>{
    const err=document.createElement('p');err.className='muted';err.textContent='Video search error: '+videos.error.message;results.append(err);
   }else renderDiscoverVideos(videos.data||[]);
   if(!users.length&&!videos.data?.length){
-   const empty=document.createElement('p');empty.className='muted';empty.textContent=people.error?'Creator search error: '+people.error.message:'No creators or videos matched "'+term+'". Check the spelling and try again.';results.prepend(empty);
+   const empty=document.createElement('p');empty.className='muted';empty.textContent=profileError?'Creator search error: '+profileError.message:'No matching creators or videos found. Check the spelling and try again.';results.prepend(empty);
   }
  }catch(error){
-  console.error('TTR Discover search failed:',error);
-  results.textContent='Search failed: '+(error.message||'Please try again.');
+  console.error('TTR Discover failed:',error);
+  results.textContent='Search error: '+(error.message||'Please try again.');
  }
-};
+}
+$('#searchButton').onclick=performDiscoverSearch;
+$('#search').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();performDiscoverSearch()}});
+$('#search').oninput=()=>{if(!$('#search').value.trim())$('#discoverResults').innerHTML='<p class="muted">Enter a username, creator name or caption, then tap Search.</p>'};
 async function loadProfile(){
  if(!supabase||!user){$('#profileContent').innerHTML='<div class="card"><h2>Your profile</h2><p class="muted">Sign in to view your profile and uploaded videos.</p><button class="gold" id="profileLogin">Sign in</button></div>';$('#profileLogin').onclick=openAuth;return;}
  const {data:p,error:profileError}=await supabase.from('profiles').select('*').eq('id',user.id).maybeSingle();
