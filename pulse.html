@@ -63,6 +63,7 @@ nav button{border:0;background:none;color:#999;font-size:11px;padding:7px 2px;di
     <input class="field" id="authPassword" type="password" autocomplete="current-password" placeholder="Password">
     <input class="field hidden" id="authName" placeholder="Display name">
     <div class="actions"><button class="gold-btn" id="authSubmit">Sign in</button><button class="outline-btn" id="authSwitch">Create account</button></div>
+    <button class="pill" id="authForgot" type="button">Forgot password?</button>
     <p id="authMessage" class="muted"></p>
   </div>
 </div>
@@ -312,22 +313,45 @@ $('authSwitch').addEventListener('click',()=>{
   $('authTitle').textContent = authMode === 'signin' ? 'Welcome back' : 'Create your TTR Pulse account';
   $('authSubmit').textContent = authMode === 'signin' ? 'Sign in' : 'Sign up';
   $('authName').classList.toggle('hidden',authMode === 'signin');
+  $('authForgot').classList.toggle('hidden',authMode !== 'signin');
   $('authSwitch').textContent = authMode === 'signin' ? 'Create account' : 'I already have an account';
+  $('authMessage').textContent = '';
+});
+$('authForgot').addEventListener('click',async()=>{
+  const email = $('authEmail').value.trim();
+  if (!email) { $('authMessage').textContent = 'Enter your account email first.'; return; }
+  $('authForgot').disabled = true;
+  const {error} = await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin + '/pulse.html'});
+  $('authForgot').disabled = false;
+  $('authMessage').textContent = error ? error.message : 'If an account exists for that email, a password-reset link has been sent. Check your inbox and Spam folder.';
 });
 $('authSubmit').addEventListener('click',async()=>{
   const email = $('authEmail').value.trim();
   const password = $('authPassword').value;
-  if (!email || password.length < 6) { $('authMessage').textContent = 'Enter an email and a password with at least 6 characters.'; return; }
+  if (authMode !== 'recovery' && !email) { $('authMessage').textContent = 'Enter your email address.'; return; }
+  if (password.length < 6) { $('authMessage').textContent = 'Enter a password with at least 6 characters.'; return; }
   $('authSubmit').disabled = true;
   let result;
   if (authMode === 'signup') {
     result = await db.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin + '/pulse.html',data:{display_name:$('authName').value.trim()}}});
+  } else if (authMode === 'recovery') {
+    result = await db.auth.updateUser({password});
   } else {
     result = await db.auth.signInWithPassword({email,password});
   }
   $('authSubmit').disabled = false;
-  $('authMessage').textContent = result.error ? result.error.message : (authMode === 'signup' && !result.data.session ? 'Check your email to confirm your account, then sign in.' : 'Signed in successfully.');
+  $('authMessage').textContent = result.error ? result.error.message : (authMode === 'signup' && !result.data.session ? 'Check your email to confirm your account, then sign in.' : authMode === 'recovery' ? 'Password updated. You can now sign in with your new password.' : 'Signed in successfully.');
   if (!result.error && result.data.user) {
+    if (authMode === 'recovery') {
+      authMode = 'signin';
+      $('authTitle').textContent = 'Welcome back';
+      $('authSubmit').textContent = 'Sign in';
+      $('authPassword').value = '';
+      $('authForgot').classList.remove('hidden');
+      $('authSwitch').classList.remove('hidden');
+      await db.auth.signOut();
+      return;
+    }
     await refreshUser();
     if (result.data.session) closeAuth();
     render();
@@ -359,8 +383,20 @@ $('pageContent').addEventListener('click',async event=>{
   if (action === 'approve-submission') return moderate('pulse_submissions',b.dataset.id,'approved');
   if (action === 'reject-submission') return moderate('pulse_submissions',b.dataset.id,'rejected');
 });
-db.auth.onAuthStateChange(()=>{
+db.auth.onAuthStateChange((event)=>{
   queueMicrotask(async()=>{
+    if (event === 'PASSWORD_RECOVERY') {
+      authMode = 'recovery';
+      $('authTitle').textContent = 'Set a new password';
+      $('authSubmit').textContent = 'Update password';
+      $('authName').classList.add('hidden');
+      $('authSwitch').classList.add('hidden');
+      $('authForgot').classList.add('hidden');
+      $('authPassword').value = '';
+      $('authPassword').placeholder = 'New password (at least 6 characters)';
+      $('authMessage').textContent = 'Choose a new password for your TTR Pulse account.';
+      openAuth();
+    }
     await refreshUser();
     await render();
   });
