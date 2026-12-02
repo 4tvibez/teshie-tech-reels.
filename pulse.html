@@ -359,9 +359,11 @@ $('pageContent').addEventListener('click',async event=>{
   if (action === 'approve-submission') return moderate('pulse_submissions',b.dataset.id,'approved');
   if (action === 'reject-submission') return moderate('pulse_submissions',b.dataset.id,'rejected');
 });
-db.auth.onAuthStateChange(async()=>{
-  await refreshUser();
-  render();
+db.auth.onAuthStateChange(()=>{
+  queueMicrotask(async()=>{
+    await refreshUser();
+    await render();
+  });
 });
 await refreshUser();
 await render();
