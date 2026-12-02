@@ -56,6 +56,32 @@ const supabase=SUPABASE_URL&&SUPABASE_ANON_KEY?createClient(SUPABASE_URL,SUPABAS
 const $=s=>document.querySelector(s);let user=null,posts=[],mode='signin',currentFeed='forYou',viewingProfileReels=false,followingIds=new Set();
 $('#enter').onclick=()=>{$('#welcome').classList.add('hidden');$('#app').style.display='block';$('#nav').classList.remove('hidden');loadPosts();refreshNotificationBadge();};
 function notify(t){alert(t)}
+/* Register navigation before any network or authentication wait. */
+function showPage(page){
+ const target=document.getElementById(page);
+ if(!target)return;
+ document.querySelectorAll('main>section').forEach(section=>section.classList.add('hidden'));
+ target.classList.remove('hidden');
+ const feed=document.getElementById('feed');
+ if(feed)feed.style.display=page==='feed'?'block':'none';
+ document.querySelectorAll('#nav button[data-page]').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
+}
+document.querySelectorAll('#nav button[data-page]').forEach(button=>{
+ button.addEventListener('click',()=>{
+  const page=button.dataset.page;
+  showPage(page);
+  if(page==='profile')loadProfile();
+  if(page==='activity')loadActivity();
+ });
+});
+document.querySelectorAll('[data-feed]').forEach(button=>button.addEventListener('click',()=>{
+ currentFeed=button.dataset.feed;
+ viewingProfileReels=false;
+ document.querySelectorAll('[data-feed]').forEach(item=>item.classList.toggle('active',item===button));
+ showPage('feed');
+ loadPosts();
+}));
+$('#refreshActivity').addEventListener('click',loadActivity);
 async function loadPosts(){
  const feed=$('#feed');
  if(!supabase){feed.innerHTML='<div class="empty"><h2>Welcome to Teshie Tech Reels</h2><p>Connect Supabase to activate shared videos and accounts.</p><button class="gold" id="loginPrompt">Sign in / Register</button></div>';$('#loginPrompt').onclick=openAuth;return}
@@ -204,10 +230,9 @@ function openAuth(){$('#authModal').classList.remove('hidden')}
 $('#accountBtn').onclick=openAuth;$('#closeAuth').onclick=()=>$('#authModal').classList.add('hidden');$('#switchAuth').onclick=()=>{mode=mode==='signin'?'signup':'signin';$('#authTitle').textContent=mode==='signin'?'Welcome back':'Create your account';$('#authSubmit').textContent=mode==='signin'?'Sign in':'Sign up';$('#authName').classList.toggle('hidden',mode==='signin');$('#switchAuth').textContent=mode==='signin'?'Create account':'I already have an account'};
 $('#forgotPassword').onclick=async()=>{const email=$('#authEmail').value.trim();if(!email){$('#authMessage').textContent='Enter your account email first.';return}const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'});$('#authMessage').textContent=error?'Could not send reset email: '+error.message:'Password reset email sent. Open the email and follow its link to return here and choose a new password.'};
 $('#authSubmit').onclick=async()=>{if(!supabase){$('#authMessage').textContent='Backend is not connected yet. Follow the Supabase setup in README.';return}const email=$('#authEmail').value.trim(),password=$('#authPassword').value;let r;if(mode==='recovery'){if(password.length<6){$('#authMessage').textContent='Use a password with at least 6 characters.';return}r=await supabase.auth.updateUser({password});$('#authMessage').textContent=r.error?.message||'Password updated successfully. You are signed in.';if(!r.error){mode='signin';$('#authPassword').value='';$('#authModal').classList.add('hidden');loadPosts();loadProfile()}return}r=mode==='signup'?await supabase.auth.signUp({email,password,options:{data:{display_name:$('#authName').value}}}):await supabase.auth.signInWithPassword({email,password});$('#authMessage').textContent=r.error?.message||'Check your email if confirmation is enabled.';if(r.data.user){user=r.data.user;$('#accountBtn').textContent='Account';$('#authModal').classList.add('hidden');watchNotifications();refreshNotificationBadge();loadPosts();loadProfile()}};
-if(supabase){const {data}=await supabase.auth.getSession();user=data.session?.user||null;$('#accountBtn').textContent=user?'Account':'Sign in';watchNotifications();supabase.auth.onAuthStateChange((event,s)=>{user=s?.user||null;$('#accountBtn').textContent=user?'Account':'Sign in';watchNotifications();if(event==='PASSWORD_RECOVERY'){mode='recovery';$('#authTitle').textContent='Choose a new password';$('#authPassword').value='';$('#authSubmit').textContent='Update password';$('#switchAuth').classList.add('hidden');$('#forgotPassword').classList.add('hidden');$('#authMessage').textContent='Enter your new password below.';$('#authModal').classList.remove('hidden')}});}
+if(supabase){try{const {data}=await supabase.auth.getSession();user=data.session?.user||null;}catch(error){console.error('TTR session initialization failed:',error);user=null;}$('#accountBtn').textContent=user?'Account':'Sign in';watchNotifications();supabase.auth.onAuthStateChange((event,s)=>{user=s?.user||null;$('#accountBtn').textContent=user?'Account':'Sign in';watchNotifications();if(event==='PASSWORD_RECOVERY'){mode='recovery';$('#authTitle').textContent='Choose a new password';$('#authPassword').value='';$('#authSubmit').textContent='Update password';$('#switchAuth').classList.add('hidden');$('#forgotPassword').classList.add('hidden');$('#authMessage').textContent='Enter your new password below.';$('#authModal').classList.remove('hidden')}});}
 $('#publish').onclick=async()=>{if(!supabase){notify('Connect Supabase first. See README.');return}if(!user){openAuth();return}const file=$('#videoFile').files[0];if(!file){notify('Choose a video first');return}if(file.size>100*1024*1024){notify('Please choose a video under 100 MB');return}$('#uploadStatus').textContent='Uploading...';const path=user.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');let {error}=await supabase.storage.from('reels').upload(path,file,{contentType:file.type});if(error){$('#uploadStatus').textContent=error.message;return}const {data:pub}=supabase.storage.from('reels').getPublicUrl(path);const tags=$('#hashtags').value.split(/[ ,#]+/).filter(Boolean);({error}=await supabase.from('videos').insert({user_id:user.id,video_url:pub.publicUrl,caption:$('#caption').value,tags}));$('#uploadStatus').textContent=error?.message||'Video published!';if(!error){$('#videoFile').value='';$('#caption').value='';$('#hashtags').value='';showPage('feed');loadPosts()}};
-function showPage(page){document.querySelectorAll('main>section').forEach(x=>x.classList.add('hidden'));if(page==='feed'){$('#feed').classList.remove('hidden');$('#feed').style.display='block'}else{$('#'+page).classList.remove('hidden');$('#feed').style.display='none'}document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));}
-document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll('[data-feed]').forEach(b=>b.onclick=()=>{currentFeed=b.dataset.feed;viewingProfileReels=false;document.querySelectorAll('[data-feed]').forEach(x=>x.classList.toggle('active',x===b));showPage('feed');loadPosts()});
+
 let discoverPosts=[];
 function renderDiscoverVideos(list){
  discoverPosts=list||[];
@@ -274,7 +299,7 @@ $('#search').oninput=async()=>{
  if(videos.error){const err=document.createElement('p');err.className='muted';err.textContent='Video search unavailable: '+videos.error.message;results.append(err)}else renderDiscoverVideos(videos.data||[]);
 };
 async function loadProfile(){
- if(!supabase||!user)return;
+ if(!supabase||!user){$('#profileContent').innerHTML='<div class="card"><h2>Your profile</h2><p class="muted">Sign in to view your profile and uploaded videos.</p><button class="gold" id="profileLogin">Sign in</button></div>';$('#profileLogin').onclick=openAuth;return;}
  const {data:p,error:profileError}=await supabase.from('profiles').select('*').eq('id',user.id).maybeSingle();
  if(profileError){$('#profileContent').textContent='Could not load your profile: '+profileError.message;return}
  const {count}=await supabase.from('videos').select('*',{count:'exact',head:true}).eq('user_id',user.id);
@@ -328,7 +353,6 @@ async function uploadAvatar(){
  await loadProfile();
  await loadPosts();
 }
-$('#nav button[data-page="profile"]').addEventListener('click',loadProfile);
 async function refreshNotificationBadge(){
  const badge=$('#notificationBadge');
  if(!badge)return;
@@ -369,8 +393,6 @@ async function loadActivity(){
  if(readError){notify('Notifications loaded, but could not mark them as read: '+readError.message);return}
  await refreshNotificationBadge();
 }
-$('#nav button[data-page="activity"]').addEventListener('click',loadActivity);
-$('#refreshActivity').onclick=loadActivity;
 </script><script>
 /* PWA setup: keep Supabase requests and user videos out of the offline cache. */
 let ttrInstallPrompt=null;
