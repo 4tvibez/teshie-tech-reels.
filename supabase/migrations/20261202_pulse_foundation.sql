@@ -212,6 +212,24 @@ begin
 end;
 $$;
 
+-- Refresh eligibility when the signed-in creator opens Creator Hub.
+-- This handles the 30-day age threshold even if no new content is uploaded that day.
+create or replace function public.pulse_refresh_my_verification()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required.';
+  end if;
+  perform public.pulse_recalculate_creator_verification(auth.uid());
+end;
+$$;
+revoke all on function public.pulse_refresh_my_verification() from public;
+grant execute on function public.pulse_refresh_my_verification() to authenticated;
+
 create or replace function public.pulse_recalculate_from_profile()
 returns trigger language plpgsql security definer set search_path=public as $$
 begin
@@ -238,13 +256,22 @@ begin
 end; $;
 
 create or replace function public.pulse_recalculate_from_restriction()
-returns trigger language plpgsql security definer set search_path=public as $
-declare affected_user uuid;
+returns trigger language plpgsql security definer set search_path=public as $$
 begin
-  if tg_op = 'DELETE' then affected_user := old.user_id; else affected_user := new.user_id; end if;
-  perform public.pulse_recalculate_creator_verification(affected_user);
-  if tg_op = 'DELETE' then return old; else return new; end if;
-end; $;
+  if tg_op = 'DELETE' then
+    perform public.pulse_recalculate_creator_verification(old.user_id);
+    return old;
+  elsif tg_op = 'UPDATE' then
+    if old.user_id is distinct from new.user_id then
+      perform public.pulse_recalculate_creator_verification(old.user_id);
+    end if;
+    perform public.pulse_recalculate_creator_verification(new.user_id);
+    return new;
+  else
+    perform public.pulse_recalculate_creator_verification(new.user_id);
+    return new;
+  end if;
+end; $$;
 
 drop trigger if exists pulse_profile_verification_check on public.profiles;
 create trigger pulse_profile_verification_check after insert or update of created_at on public.profiles
