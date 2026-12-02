@@ -143,7 +143,7 @@ language sql
 stable
 security definer
 set search_path = public
-as $
+as $$
   select exists (
     select 1 from public.creator_verifications v
     where v.user_id = p_user_id and v.status = 'verified'
@@ -238,7 +238,7 @@ begin
 end; $$;
 
 create or replace function public.pulse_recalculate_from_video()
-returns trigger language plpgsql security definer set search_path=public as $
+returns trigger language plpgsql security definer set search_path=public as $$
 declare affected_user uuid;
 begin
   if tg_op = 'DELETE' then affected_user := old.user_id; else affected_user := new.user_id; end if;
@@ -247,7 +247,7 @@ begin
 end; $;
 
 create or replace function public.pulse_recalculate_from_submission()
-returns trigger language plpgsql security definer set search_path=public as $
+returns trigger language plpgsql security definer set search_path=public as $$
 declare affected_user uuid;
 begin
   if tg_op = 'DELETE' then affected_user := old.user_id; else affected_user := new.user_id; end if;
@@ -295,7 +295,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare target_open boolean;
 begin
   if new.event_id is not null then
