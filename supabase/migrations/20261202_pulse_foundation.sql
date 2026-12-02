@@ -244,7 +244,7 @@ begin
   if tg_op = 'DELETE' then affected_user := old.user_id; else affected_user := new.user_id; end if;
   perform public.pulse_recalculate_creator_verification(affected_user);
   if tg_op = 'DELETE' then return old; else return new; end if;
-end; $;
+end;$$;
 
 create or replace function public.pulse_recalculate_from_submission()
 returns trigger language plpgsql security definer set search_path=public as $$
@@ -253,7 +253,7 @@ begin
   if tg_op = 'DELETE' then affected_user := old.user_id; else affected_user := new.user_id; end if;
   perform public.pulse_recalculate_creator_verification(affected_user);
   if tg_op = 'DELETE' then return old; else return new; end if;
-end; $;
+end;$$;
 
 create or replace function public.pulse_recalculate_from_restriction()
 returns trigger language plpgsql security definer set search_path=public as $$
