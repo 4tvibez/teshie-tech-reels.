@@ -186,7 +186,7 @@ async function renderCreator() {
     const [pendingEvents,pendingMissions,pendingSubs] = await Promise.all([
       db.from('pulse_events').select('id,title').eq('status','pending').limit(20),
       db.from('pulse_missions').select('id,title').eq('status','pending').limit(20),
-      db.from('pulse_submissions').select('id,event_id,mission_id,profiles(display_name),videos(caption)').eq('status','pending').limit(30)
+      db.from('pulse_submissions').select('id,event_id,mission_id,profiles!pulse_submissions_user_id_fkey(display_name),videos(caption)').eq('status','pending').limit(30)
     ]);
     adminPanel = '<div class="card"><div class="meta">ADMIN MODERATION</div><h3>Pending activities</h3>'+
       (pendingEvents.data||[]).map(x=>'<p>'+esc(x.title)+' <button class="outline-btn" data-action="approve-event" data-id="'+esc(x.id)+'">Approve</button></p>').join('')+
