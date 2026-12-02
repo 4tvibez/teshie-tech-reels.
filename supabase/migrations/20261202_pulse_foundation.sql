@@ -33,19 +33,6 @@ create table if not exists public.pulse_creator_restrictions (
   created_at timestamptz not null default now()
 );
 
-create or replace function public.pulse_creator_is_verified(p_user_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select exists (
-    select 1 from public.creator_verifications v
-    where v.user_id = p_user_id and v.status = 'verified'
-  );
-$$;
-
 create table if not exists public.pulse_events (
   id uuid primary key default gen_random_uuid(),
   title text not null check (char_length(trim(title)) between 3 and 120),
@@ -150,6 +137,19 @@ create table if not exists public.creator_verifications (
   check ((status = 'verified' and verified_at is not null) or (status = 'not_verified' and verified_at is null))
 );
 
+create or replace function public.pulse_creator_is_verified(p_user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $
+  select exists (
+    select 1 from public.creator_verifications v
+    where v.user_id = p_user_id and v.status = 'verified'
+  );
+$;
+
 -- Verification is recalculated by trusted database triggers.
 -- The current videos table has no visibility column and its SELECT policy is public,
 -- so all existing video rows are treated as public until private-video support exists.
@@ -220,25 +220,31 @@ begin
 end; $$;
 
 create or replace function public.pulse_recalculate_from_video()
-returns trigger language plpgsql security definer set search_path=public as $$
+returns trigger language plpgsql security definer set search_path=public as $
+declare affected_user uuid;
 begin
-  perform public.pulse_recalculate_creator_verification(coalesce(new.user_id,old.user_id));
-  return coalesce(new,old);
-end; $$;
+  if tg_op = 'DELETE' then affected_user := old.user_id; else affected_user := new.user_id; end if;
+  perform public.pulse_recalculate_creator_verification(affected_user);
+  if tg_op = 'DELETE' then return old; else return new; end if;
+end; $;
 
 create or replace function public.pulse_recalculate_from_submission()
-returns trigger language plpgsql security definer set search_path=public as $$
+returns trigger language plpgsql security definer set search_path=public as $
+declare affected_user uuid;
 begin
-  perform public.pulse_recalculate_creator_verification(coalesce(new.user_id,old.user_id));
-  return coalesce(new,old);
-end; $$;
+  if tg_op = 'DELETE' then affected_user := old.user_id; else affected_user := new.user_id; end if;
+  perform public.pulse_recalculate_creator_verification(affected_user);
+  if tg_op = 'DELETE' then return old; else return new; end if;
+end; $;
 
 create or replace function public.pulse_recalculate_from_restriction()
-returns trigger language plpgsql security definer set search_path=public as $$
+returns trigger language plpgsql security definer set search_path=public as $
+declare affected_user uuid;
 begin
-  perform public.pulse_recalculate_creator_verification(coalesce(new.user_id,old.user_id));
-  return coalesce(new,old);
-end; $$;
+  if tg_op = 'DELETE' then affected_user := old.user_id; else affected_user := new.user_id; end if;
+  perform public.pulse_recalculate_creator_verification(affected_user);
+  if tg_op = 'DELETE' then return old; else return new; end if;
+end; $;
 
 drop trigger if exists pulse_profile_verification_check on public.profiles;
 create trigger pulse_profile_verification_check after insert or update of created_at on public.profiles
@@ -256,6 +262,36 @@ drop trigger if exists pulse_restriction_verification_check on public.pulse_crea
 create trigger pulse_restriction_verification_check after insert or update or delete on public.pulse_creator_restrictions
 for each row execute function public.pulse_recalculate_from_restriction();
 
+-- Ensure participants can only join events/missions that are open.
+create or replace function public.pulse_validate_participant()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+declare target_open boolean;
+begin
+  if new.event_id is not null then
+    select status in ('approved','scheduled','live')
+      and (starts_at is null or starts_at <= now())
+      and (ends_at is null or ends_at >= now())
+      into target_open from public.pulse_events where id = new.event_id;
+  else
+    select status in ('approved','scheduled','active')
+      and (starts_at is null or starts_at <= now())
+      and (ends_at is null or ends_at >= now())
+      into target_open from public.pulse_missions where id = new.mission_id;
+  end if;
+  if not coalesce(target_open,false) then
+    raise exception 'This event or mission is not currently open for joining.';
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists pulse_participant_validate on public.pulse_participants;
+create trigger pulse_participant_validate before insert on public.pulse_participants
+for each row execute function public.pulse_validate_participant();
+
 -- Ensure a submission references a video owned by the submitting user and an active target.
 create or replace function public.pulse_validate_submission()
 returns trigger
@@ -268,6 +304,13 @@ declare
   target_active boolean;
   joined boolean;
 begin
+  -- Moderation updates only change review fields; do not require the event to still be live.
+  if tg_op = 'UPDATE' and new.user_id = old.user_id and new.video_id = old.video_id
+      and new.event_id is not distinct from old.event_id
+      and new.mission_id is not distinct from old.mission_id then
+    return new;
+  end if;
+
   select user_id into video_owner from public.videos where id = new.video_id;
   if video_owner is distinct from new.user_id then
     raise exception 'You can only submit your own video.';
@@ -290,10 +333,6 @@ begin
   end if;
   if not coalesce(joined,false) then
     raise exception 'Join the event or mission before submitting.';
-  end if;
-  if tg_op = 'UPDATE' and (new.user_id <> old.user_id or new.video_id <> old.video_id
-      or new.event_id is distinct from old.event_id or new.mission_id is distinct from old.mission_id) then
-    raise exception 'Submission ownership and target cannot be changed.';
   end if;
   return new;
 end;
