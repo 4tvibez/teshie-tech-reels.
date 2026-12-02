@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<circle cx="256" cy="220" r="158" fill="none" stroke="#e7b94f" stroke-width="18"/>
+<path d="M214 130v180l150-90z" fill="#e7b94f"/>
+<text x="256" y="420" text-anchor="middle" font-family="Arial,sans-serif" font-size="58" font-weight="900" letter-spacing="7" fill="#fff">TTR</text>
+</svg>
