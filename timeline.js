@@ -13,6 +13,16 @@
       <strong>Visual timeline</strong><div id="timelineTracks" style="display:flex;gap:8px;overflow-x:auto;padding:12px 0;min-height:92px"></div>
       <label for="timelineScrub" class="note">Timeline playhead</label><input id="timelineScrub" type="range" min="0" max="0" step=".1" value="0" style="width:100%" disabled><div id="timelineClock" class="note">00:00 / 00:00</div>
     </div>
+    <div id="timelineAudioPanel" style="margin:14px 0;padding:12px;border:1px solid #333;border-radius:14px;background:#101010">
+      <strong>🎵 Audio track</strong>
+      <p class="note">Add background music or a voice recording to play over your video sequence.</p>
+      <input id="timelineAudioFile" class="field" type="file" accept="audio/*">
+      <div id="timelineAudioName" class="note">No audio track added yet.</div>
+      <label for="timelineAudioVolume" class="note">Music volume</label>
+      <input id="timelineAudioVolume" type="range" min="0" max="1" step=".05" value=".65" style="width:100%">
+      <button id="timelineAudioRemove" class="secondary" type="button" disabled>Remove audio</button>
+      <audio id="timelineAudio" preload="auto" style="display:none"></audio>
+    </div>
     <div class="stage" style="display:flex;align-items:center;justify-content:center;min-height:240px;height:auto;aspect-ratio:auto;margin-top:12px;background:#000">
       <video id="timelinePreview" playsinline controls class="hidden" style="display:block;width:auto;height:auto;max-width:100%;max-height:70vh;object-fit:contain;background:#000"></video>
       <div id="timelineEmpty" class="empty">Import videos to build your timeline.</div>
@@ -31,7 +41,8 @@
   const $ = id => document.getElementById(id);
   let clips = [], urls = [], activeIndex = 0, playing = false, exporting = false;
   const video = $('timelinePreview');
-  let audioContext = null, audioDestination = null, mediaSource = null, exportRecorder = null, exportChunks = [], raf = 0;
+  let audioContext = null, audioDestination = null, mediaSource = null, musicSource = null, exportRecorder = null, exportChunks = [], raf = 0, musicUrl = null;
+  const music = $('timelineAudio');
   const status = msg => $('timelineStatus').textContent = msg;
   function addFile(file) {
     if (!file.type.startsWith('video/')) return;
@@ -127,7 +138,7 @@
     if(video.readyState>=1)go();else video.onloadedmetadata=go;
   }
   function stopSequence() {
-    playing=false; exporting=false; video.pause(); cancelAnimationFrame(raf);
+    playing=false; exporting=false; video.pause(); music.pause(); music.currentTime=0; cancelAnimationFrame(raf);
     if(exportRecorder && exportRecorder.state==='recording') exportRecorder.stop();
     $('timelinePlay').disabled=!clips.length; $('timelineExport').disabled=!clips.length;
     $('timelineStop').disabled=true;
@@ -144,12 +155,14 @@
       video.ontimeupdate=()=>{if(playing && video.currentTime>=c.end-.04){video.pause();next();}};
       video.onended=()=>{if(playing)next();};
     };
-    status('Playing your clips in timeline order…'); await next();
+    if (music.src) { music.currentTime=0; music.volume=Number($('timelineAudioVolume').value); music.play().catch(()=>{}); }
+    status('Playing your clips with the audio track…'); await next();
   }
   function setupAudio() {
     const AC=window.AudioContext||window.webkitAudioContext;
     if(!AC) return null;
     if(!audioContext){audioContext=new AC();audioDestination=audioContext.createMediaStreamDestination();mediaSource=audioContext.createMediaElementSource(video);mediaSource.connect(audioDestination);mediaSource.connect(audioContext.destination);}
+    if(music.src && !musicSource){musicSource=audioContext.createMediaElementSource(music);musicSource.connect(audioDestination);musicSource.connect(audioContext.destination);}
     return audioDestination;
   }
   async function exportSequence() {
@@ -161,6 +174,7 @@
     const stream=canvas.captureStream(30);
     const audio=setupAudio();
     if(audio){try{await audioContext.resume();audio.stream.getAudioTracks().forEach(t=>stream.addTrack(t));}catch(e){}}
+    if(music.src){music.pause();music.currentTime=0;music.volume=Number($('timelineAudioVolume').value);}
     exportChunks=[];
     const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
     try{exportRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});}catch(e){status('Could not start export: '+e.message);stream.getTracks().forEach(t=>t.stop());stopSequence();return;}
@@ -188,8 +202,25 @@
       video.onended=()=>{if(exporting)advance();};
     };
     status('Exporting all timeline clips… Keep this page open.');
+    if(music.src) music.play().catch(()=>status('Browser blocked the music track. Start preview once, then try export again.'));
     advance();
   }
+  $('timelineAudioFile').addEventListener('change',e=>{
+    const file=e.target.files && e.target.files[0]; if(!file)return;
+    if(musicUrl)URL.revokeObjectURL(musicUrl);
+    musicUrl=URL.createObjectURL(file); music.src=musicUrl; music.load();
+    $('timelineAudioName').textContent='Audio track: '+file.name;
+    $('timelineAudioRemove').disabled=false;
+    if(musicSource){try{musicSource.disconnect();}catch(err){} musicSource=null;}
+    status('Audio track added. It will play with the video sequence and be included in export.'); e.target.value='';
+  });
+  $('timelineAudioVolume').addEventListener('input',e=>{music.volume=Number(e.target.value);});
+  $('timelineAudioRemove').addEventListener('click',()=>{
+    music.pause();music.removeAttribute('src');music.load();
+    if(musicUrl){URL.revokeObjectURL(musicUrl);musicUrl=null;}
+    if(musicSource){try{musicSource.disconnect();}catch(err){}musicSource=null;}
+    $('timelineAudioName').textContent='No audio track added yet.';$('timelineAudioRemove').disabled=true;status('Audio track removed.');
+  });
   $('timelineFiles').addEventListener('change',e=>{Array.from(e.target.files||[]).forEach(addFile);e.target.value='';status('Added clips to your timeline.');});
   $('timelinePlay').onclick=playSequence;
   $('timelineStop').onclick=()=>{stopSequence();status('Timeline stopped.');};
