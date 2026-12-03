@@ -1,7 +1,8 @@
-const CACHE_NAME = 'ttr-shell-v2';
+const CACHE_NAME = 'ttr-shell-v3';
 const APP_SHELL = [
   './',
   './index.html',
+  './app.js',
   './pulse.html',
   './studio.html',
   './timeline.js',
@@ -51,7 +52,7 @@ self.addEventListener('fetch', event => {
   }
 
   const allowed = [
-    '/', '/index.html', '/pulse.html', '/studio.html',
+    '/', '/index.html', '/app.js', '/pulse.html', '/studio.html',
     '/timeline.js', '/manifest.webmanifest', '/icons/ttr-icon.svg'
   ];
   if (!allowed.includes(url.pathname)) return;
