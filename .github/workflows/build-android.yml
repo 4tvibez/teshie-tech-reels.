@@ -9,6 +9,7 @@ on:
       - "index.html"
       - "pulse.html"
       - "studio.html"
+      - "api/**"
       - "timeline.js"
       - "manifest.webmanifest"
       - "service-worker.js"
