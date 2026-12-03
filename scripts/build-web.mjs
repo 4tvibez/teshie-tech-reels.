@@ -9,11 +9,11 @@ await mkdir(output, { recursive: true });
 // depend on downloading a JavaScript module from jsDelivr at startup.
 const indexPath = new URL('index.html', root);
 let indexHtml = await readFile(indexPath, 'utf8');
-const moduleMatch = indexHtml.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+const moduleMatch = indexHtml.match(/<script type="module">([\s\S]*?)<\/script>/);
 if (!moduleMatch) throw new Error('Could not find the TTR social app module in index.html.');
 
 const moduleSource = moduleMatch[1].replace(
-  /import\\s+\\{\\s*createClient\\s*\\}\\s+from\\s+['"]https:\\/\\/cdn\\.jsdelivr\\.net\\/npm\\/@supabase\\/supabase-js\\@2\\/+esm['"];?/,
+  /import\s+\{\s*createClient\s*\}\s+from\s+['"]https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js\@2\/\+esm['"];?/,
   "import { createClient } from '@supabase/supabase-js';"
 );
 if (moduleSource === moduleMatch[1]) {
