@@ -9,6 +9,10 @@
     <p class="note">Add several videos, trim each section, split clips, change their order, then preview or export the complete sequence.</p>
     <input id="timelineFiles" class="field" type="file" accept="video/*" multiple>
     <div id="timelineList" aria-live="polite"><p class="note">Your clips will appear here in editing order.</p></div>
+    <div id="timelineVisual" style="margin:14px 0;padding:12px;border:1px solid #333;border-radius:14px;background:#101010">
+      <strong>Visual timeline</strong><div id="timelineTracks" style="display:flex;gap:8px;overflow-x:auto;padding:12px 0;min-height:92px"></div>
+      <label for="timelineScrub" class="note">Timeline playhead</label><input id="timelineScrub" type="range" min="0" max="0" step=".1" value="0" style="width:100%" disabled><div id="timelineClock" class="note">00:00 / 00:00</div>
+    </div>
     <div class="stage" style="display:flex;align-items:center;justify-content:center;min-height:240px;height:auto;aspect-ratio:auto;margin-top:12px;background:#000">
       <video id="timelinePreview" playsinline controls class="hidden" style="display:block;width:auto;height:auto;max-width:100%;max-height:70vh;object-fit:contain;background:#000"></video>
       <div id="timelineEmpty" class="empty">Import videos to build your timeline.</div>
@@ -32,11 +36,58 @@
   function addFile(file) {
     if (!file.type.startsWith('video/')) return;
     const url = URL.createObjectURL(file); urls.push(url);
-    const clip = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()), file, url, start: 0, end: null };
+    const clip = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()), file, url, start: 0, end: null, duration: 0, thumbs: [] };
     clips.push(clip);
     const temp = document.createElement('video');
     temp.preload = 'metadata'; temp.src = url;
-    temp.onloadedmetadata = () => { clip.end = Number.isFinite(temp.duration) ? temp.duration : 0; render(); };
+    temp.onloadedmetadata = () => { clip.duration = Number.isFinite(temp.duration) ? temp.duration : 0; clip.end = clip.duration; makeThumbnails(clip); render(); };
+  }
+  function makeThumbnails(clip) {
+    if (clip.thumbs.length || !clip.duration) return;
+    const source = document.createElement('video'); source.muted = true; source.preload = 'auto'; source.src = clip.url;
+    const times = [0.12, 0.5, 0.88].map(p => Math.min(Math.max(0.05, clip.duration * p), Math.max(0.05, clip.duration - 0.05)));
+    let index = 0;
+    const capture = () => {
+      if (index >= times.length) { source.remove(); renderVisual(); return; }
+      source.currentTime = times[index];
+    };
+    source.onseeked = () => {
+      try { const canvas = document.createElement('canvas'); canvas.width = 160; canvas.height = 90; canvas.getContext('2d').drawImage(source,0,0,160,90); clip.thumbs[index] = canvas.toDataURL('image/jpeg',0.65); } catch(e) {}
+      index++; capture();
+    };
+    source.onloadedmetadata = capture; source.onerror = () => source.remove();
+  }
+  function formatTime(value) {
+    value = Math.max(0, Math.floor(value || 0));
+    return String(Math.floor(value/60)).padStart(2,'0') + ':' + String(value%60).padStart(2,'0');
+  }
+  function totalDuration() { return clips.reduce((sum,c)=>sum+Math.max(0,(c.end||0)-c.start),0); }
+  function renderVisual() {
+    const track = $('timelineTracks'); if (!track) return;
+    track.innerHTML = '';
+    clips.forEach((clip,i) => {
+      const tile = document.createElement('button'); tile.type='button'; tile.className='secondary';
+      tile.style.cssText='flex:0 0 auto;width:190px;min-height:78px;padding:7px;border:1px solid #555;border-radius:10px;text-align:left;background:#202020;color:#fff;overflow:hidden';
+      tile.title='Preview clip '+(i+1);
+      const strip=document.createElement('div'); strip.style.cssText='display:flex;gap:3px;height:54px;overflow:hidden;border-radius:6px;background:#080808';
+      (clip.thumbs.length ? clip.thumbs : []).forEach(src=>{const img=document.createElement('img');img.src=src;img.style.cssText='width:33.33%;height:54px;object-fit:cover';strip.append(img);});
+      if (!clip.thumbs.length) { const placeholder=document.createElement('span');placeholder.textContent='🎞';placeholder.style.cssText='margin:auto;font-size:24px';strip.append(placeholder); }
+      const caption=document.createElement('small');caption.textContent=(i+1)+'. '+formatTime(clip.end-clip.start);caption.style.cssText='display:block;margin-top:5px;white-space:nowrap';
+      tile.append(strip,caption); tile.onclick=()=>{video.pause();loadClip(i);const go=()=>{video.currentTime=clip.start;video.play().catch(()=>{});};if(video.readyState>=1)go();else video.onloadedmetadata=go;};
+      track.append(tile);
+    });
+    const scrub=$('timelineScrub'), total=totalDuration(); scrub.max=String(total);scrub.disabled=!clips.length;
+    $('timelineClock').textContent=formatTime(Number(scrub.value))+ ' / '+formatTime(total);
+  }
+  function seekTimeline(value) {
+    let remaining=Math.max(0,Number(value)||0), index=0;
+    while(index<clips.length-1 && remaining>(clips[index].end-clips[index].start)){remaining-=clips[index].end-clips[index].start;index++;}
+    const clip=clips[index]; if(!clip)return;
+    video.pause(); loadClip(index);
+    const target=Math.min(clip.end,clip.start+remaining);
+    const seek=()=>{video.currentTime=target;};
+    if(video.readyState>=1)seek();else video.onloadedmetadata=seek;
+    $('timelineClock').textContent=formatTime(Number(value))+' / '+formatTime(totalDuration());
   }
   function render() {
     const host = $('timelineList'); host.innerHTML = '';
@@ -65,6 +116,7 @@
     const ready = clips.length>0 && clips.every(c=>Number.isFinite(c.end)&&c.end>c.start);
     $('timelinePlay').disabled = !ready; $('timelineExport').disabled = !ready || exporting;
     $('timelineStop').disabled = !playing && !exporting;
+    renderVisual();
     if (ready) { $('timelineEmpty').classList.add('hidden'); video.classList.remove('hidden'); }
     else { $('timelineEmpty').classList.remove('hidden'); video.classList.add('hidden'); }
   }
@@ -142,5 +194,7 @@
   $('timelinePlay').onclick=playSequence;
   $('timelineStop').onclick=()=>{stopSequence();status('Timeline stopped.');};
   $('timelineExport').onclick=exportSequence;
+  $('timelineScrub').addEventListener('input',e=>seekTimeline(e.target.value));
+  $('timelineScrub').addEventListener('change',e=>seekTimeline(e.target.value));
   render();
 })();
