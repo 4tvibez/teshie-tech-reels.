@@ -9,8 +9,8 @@
     <p class="note">Add several videos, trim each section, split clips, change their order, then preview or export the complete sequence.</p>
     <input id="timelineFiles" class="field" type="file" accept="video/*" multiple>
     <div id="timelineList" aria-live="polite"><p class="note">Your clips will appear here in editing order.</p></div>
-    <div class="stage" style="aspect-ratio:16/9;margin-top:12px">
-      <video id="timelinePreview" playsinline controls class="hidden" style="width:100%;height:100%;object-fit:contain"></video>
+    <div class="stage" style="display:flex;align-items:center;justify-content:center;min-height:240px;height:auto;aspect-ratio:auto;margin-top:12px;background:#000">
+      <video id="timelinePreview" playsinline controls class="hidden" style="display:block;width:auto;height:auto;max-width:100%;max-height:70vh;object-fit:contain;background:#000"></video>
       <div id="timelineEmpty" class="empty">Import videos to build your timeline.</div>
     </div>
     <div class="controls">
