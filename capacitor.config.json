@@ -1,0 +1,9 @@
+{
+  "appId": "com.teshietech.ttr",
+  "appName": "Teshie Tech Reels",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
