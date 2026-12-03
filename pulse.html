@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080808">
+<meta name="description" content="TTR Pulse — events, missions, creators and entertainment.">
+<title>TTR PULSE — Teshie Tech Reels</title>
+<style>
+:root{--gold:#e7b94f;--gold2:#f5d98c;--bg:#080808;--panel:#151515;--line:#302819;--muted:#aaa;--green:#63d6a1;--red:#ff7272}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#30230e 0,#080808 38%);color:#f7f4ed;font:15px system-ui,Arial,sans-serif}
+button,input,textarea,select{font:inherit}button{cursor:pointer}a{color:var(--gold)}
+.shell{max-width:1000px;margin:auto;min-height:100dvh;padding-bottom:92px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;background:#090909ed;border-bottom:1px solid #3a2d16;backdrop-filter:blur(14px)}
+.brand{font-weight:1000;letter-spacing:2px;color:var(--gold);font-size:19px}.brand small{display:block;font-size:9px;letter-spacing:3px;color:#aaa;font-weight:700}
+.header-actions{display:flex;align-items:center;gap:8px}.pill{border:1px solid #574321;color:var(--gold);padding:8px 13px;border-radius:24px;background:#17120a}
+main{padding:18px}.hero{padding:24px;border:1px solid #604a20;border-radius:22px;background:linear-gradient(120deg,#251b0b,#111 65%);box-shadow:0 15px 50px #0008;margin-bottom:18px}
+.kicker{color:var(--gold);letter-spacing:3px;font-size:10px;font-weight:900}.hero h1{font-size:clamp(27px,5vw,42px);margin:9px 0}.hero p{color:#c7c0b1;max-width:600px;line-height:1.6;margin:0}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:24px 0 12px}.section-head h2{font-size:19px;margin:0}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.card{background:linear-gradient(145deg,#191919,#101010);border:1px solid #302a20;border-radius:17px;padding:15px;min-width:0}.card h3{margin:7px 0;font-size:17px}.card p{color:#bbb;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.meta{font-size:11px;color:#a99a7a;text-transform:uppercase;letter-spacing:1px}.gold-btn{background:linear-gradient(120deg,#f3d27a,#c18b27);color:#171107;border:0;border-radius:22px;padding:10px 16px;font-weight:900}.outline-btn{background:#17130c;border:1px solid #6b5223;color:var(--gold);border-radius:22px;padding:9px 14px;font-weight:800}.danger-btn{border:1px solid #773d3d;color:#ff9b9b;border-radius:20px;padding:8px 12px;background:#211010}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.empty{padding:24px;text-align:center;border:1px dashed #544426;border-radius:15px;color:#bdb4a0}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:8;width:min(100%,1000px);display:grid;grid-template-columns:repeat(5,1fr);background:#101010f5;border-top:1px solid #3a2d16;padding:8px 5px max(8px,env(safe-area-inset-bottom));backdrop-filter:blur(15px)}
+nav button{border:0;background:none;color:#999;font-size:11px;padding:7px 2px;display:grid;gap:3px;justify-items:center}nav button b{font-size:20px}nav button.active{color:var(--gold)}
+.field{width:100%;background:#080808;border:1px solid #4a402d;color:white;border-radius:11px;padding:12px;margin:5px 0}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.form-grid .wide{grid-column:1/-1}
+.video{width:100%;max-height:350px;object-fit:contain;background:#000;border-radius:12px;margin-top:8px}
+.creator-row{display:flex;gap:9px;align-items:center}.avatar{width:35px;height:35px;border-radius:50%;border:1px solid var(--gold);object-fit:cover;background:#292216}
+.status{display:inline-block;padding:4px 9px;border-radius:12px;background:#292216;color:var(--gold);font-size:10px;font-weight:800;text-transform:uppercase}
+.progress{height:8px;background:#2a261f;border-radius:20px;overflow:hidden}.progress span{display:block;height:100%;background:linear-gradient(90deg,#a8751d,#f5d98c);width:0}
+.modal{position:fixed;inset:0;z-index:20;background:#000c;display:grid;place-items:center;padding:18px}.modal-box{width:min(480px,100%);max-height:90dvh;overflow:auto;background:#151515;border:1px solid #6b5223;border-radius:20px;padding:18px}
+.hidden{display:none!important}.toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:30;background:#242016;border:1px solid #80612a;border-radius:22px;padding:10px 16px;max-width:90vw;text-align:center;box-shadow:0 10px 30px #0008}
+@media(max-width:560px){main{padding:12px}.hero{padding:19px}.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}header{padding:11px 13px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+  <div class="brand">TTR PULSE<small>THE WORLD IN MOTION</small></div>
+  <div class="header-actions"><span id="userLabel" class="muted">Guest</span><button id="authOpen" class="pill">Sign in</button></div>
+</header>
+<main id="main">
+  <section class="hero">
+    <div class="kicker">TESHIE TECH REELS PRESENTS</div>
+    <h1>Feel the pulse.<br><span style="color:var(--gold)">Be part of the moment.</span></h1>
+    <p>Discover live events, take on daily missions, share your creativity and help shape what happens next.</p>
+  </section>
+  <div id="pageContent"><div class="empty">Loading TTR Pulse…</div></div>
+</main>
+<nav id="tabs">
+  <button class="active" data-tab="pulse"><b>✦</b>Pulse</button>
+  <button data-tab="arena"><b>⚔</b>Arena</button>
+  <button data-tab="stories"><b>▣</b>Stories</button>
+  <button data-tab="world"><b>◎</b>World</button>
+  <button data-tab="creator"><b>♛</b>Creator Hub</button>
+</nav>
+</div>
+
+<div id="authModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="section-head"><h2 id="authTitle">Welcome to TTR Pulse</h2><button class="pill" id="authClose">Close</button></div>
+    <p class="muted">Use your TTR Pulse test account. This test environment is separate from your original TTR account.</p>
+    <input class="field" id="authEmail" type="email" autocomplete="email" placeholder="Email address">
+    <input class="field" id="authPassword" type="password" autocomplete="current-password" placeholder="Password">
+    <input class="field hidden" id="authName" placeholder="Display name">
+    <div class="actions"><button class="gold-btn" id="authSubmit">Sign in</button><button class="outline-btn" id="authSwitch">Create account</button></div>
+    <button class="pill" id="authForgot" type="button">Forgot password?</button>
+    <p id="authMessage" class="muted"></p>
+  </div>
+</div>
+<div id="submitModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="section-head"><h2>Submit a video</h2><button class="pill" id="submitClose">Close</button></div>
+    <p class="muted">Choose one of your uploaded videos for this activity.</p>
+    <select id="submitVideo" class="field"></select>
+    <button id="submitConfirm" class="gold-btn">Send submission</button>
+    <p id="submitMessage" class="muted"></p>
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const SUPABASE_URL = 'https://asxqbuepflctacxxczwj.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_VlyusS5_IsnHtFBxPcEiLg_M1VV3MPH';
+const db = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
+
+const $ = id => document.getElementById(id);
+const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+let user = null;
+let tab = 'pulse';
+let authMode = 'signin';
+let submitTarget = null;
+let cache = {events:[],missions:[],videos:[],creators:[]};
+
+function toast(message) {
+  $('toast').textContent = message;
+  $('toast').classList.remove('hidden');
+  window.clearTimeout(toast.timer);
+  toast.timer = window.setTimeout(() => $('toast').classList.add('hidden'), 3200);
+}
+function openAuth() { $('authModal').classList.remove('hidden'); }
+function closeAuth() { $('authModal').classList.add('hidden'); }
+function setTab(next) {
+  tab = next;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  render();
+}
+function creatorName(row) {
+  return row?.profiles?.display_name || row?.profiles?.username || 'TTR Creator';
+}
+function eventCard(e) {
+  return '<article class="card"><div class="meta">'+esc(e.event_type)+' EVENT · '+esc(e.status)+'</div><h3>'+esc(e.title)+'</h3><p>'+esc(e.description || 'Join the community and take part.')+'</p><div class="meta">By '+esc(creatorName(e))+(e.starts_at ? ' · '+esc(new Date(e.starts_at).toLocaleString()) : '')+'</div><div class="actions"><button class="gold-btn" data-action="join-event" data-id="'+esc(e.id)+'">Join event</button><button class="outline-btn" data-action="submit-event" data-id="'+esc(e.id)+'">Submit video</button><button class="outline-btn" data-action="view-votes" data-id="'+esc(e.id)+'">View entries / vote</button></div></article>';
+}
+function missionCard(m) {
+  return '<article class="card"><div class="meta">'+esc(m.mission_type)+' MISSION · '+esc(m.status)+'</div><h3>'+esc(m.title)+'</h3><p>'+esc(m.description || 'Take on the challenge and share your result.')+'</p><div class="meta">By '+esc(creatorName(m))+'</div><div class="actions"><button class="gold-btn" data-action="join-mission" data-id="'+esc(m.id)+'">Join mission</button><button class="outline-btn" data-action="submit-mission" data-id="'+esc(m.id)+'">Submit video</button></div></article>';
+}
+function videoCard(v) {
+  return '<article class="card"><div class="creator-row"><img class="avatar" src="'+esc(v.profiles?.avatar_url || '')+'" onerror="this.style.display=\'none\'"><div><strong>'+esc(creatorName(v))+'</strong><div class="meta">'+esc(new Date(v.created_at).toLocaleDateString())+'</div></div></div><video class="video" src="'+esc(v.video_url)+'" controls playsinline preload="metadata"></video><p>'+esc(v.caption || '')+'</p><div class="meta">'+esc((v.tags || []).map(t=>'#'+t).join(' '))+'</div></article>';
+}
+function section(title, content) {
+  return '<div class="section-head"><h2>'+title+'</h2></div>'+content;
+}
+function empty(text) { return '<div class="empty">'+esc(text)+'</div>'; }
+
+async function loadData() {
+  const [events, missions, videos, creators] = await Promise.all([
+    db.from('pulse_events').select('id,title,description,event_type,status,starts_at,ends_at,voting_starts_at,voting_ends_at,featured,creator_id,profiles(display_name,username,avatar_url)').in('status',['approved','scheduled','live','completed','archived']).order('featured',{ascending:false}).order('created_at',{ascending:false}).limit(30),
+    db.from('pulse_missions').select('id,title,description,mission_type,status,starts_at,ends_at,creator_id,profiles(display_name,username,avatar_url)').in('status',['approved','scheduled','active','completed','archived']).order('created_at',{ascending:false}).limit(30),
+    db.from('videos').select('id,user_id,video_url,caption,tags,created_at,profiles(display_name,username,avatar_url)').order('created_at',{ascending:false}).limit(12),
+    db.from('profiles').select('id,username,display_name,avatar_url,created_at').order('created_at',{ascending:false}).limit(30)
+  ]);
+  const errors = [events.error,missions.error,videos.error,creators.error].filter(Boolean);
+  if (errors.length) throw errors[0];
+  cache = {events:events.data || [], missions:missions.data || [], videos:videos.data || [], creators:creators.data || []};
+}
+
+function renderPulse() {
+  const live = cache.events.filter(e => e.status === 'live');
+  const upcoming = cache.events.filter(e => ['approved','scheduled'].includes(e.status));
+  const missions = cache.missions.filter(m => ['approved','scheduled','active'].includes(m.status));
+  return '<div class="grid">'+
+    '<div class="card"><div class="meta">LIVE NOW</div><h3>'+live.length+' live events</h3><p>Join the moments happening across the TTR community.</p><button class="outline-btn" data-action="tab-arena">Explore Arena</button></div>'+
+    '<div class="card"><div class="meta">YOUR COMMUNITY</div><h3>'+cache.creators.length+' creators</h3><p>Discover creators and the videos they share.</p><button class="outline-btn" data-action="tab-world">Explore World</button></div>'+
+    '</div>'+
+    section('Live events',live.length?'<div class="grid">'+live.map(eventCard).join('')+'</div>':empty('No live events yet. Check back when the next event begins.'))+
+    section('Featured and upcoming',upcoming.length?'<div class="grid">'+upcoming.map(eventCard).join('')+'</div>':empty('New events will appear here when approved.'))+
+    section('Daily and weekly missions',missions.length?'<div class="grid">'+missions.map(missionCard).join('')+'</div>':empty('No active missions yet. New challenges will appear here.'))+
+    section('For You · recent videos',cache.videos.length?'<div class="grid">'+cache.videos.slice(0,6).map(videoCard).join('')+'</div>':empty('Videos from the community will appear here.'));
+}
+function renderArena() {
+  const events = cache.events.filter(e => ['live','approved','scheduled'].includes(e.status));
+  return '<div class="hero"><div class="kicker">TTR ARENA</div><h1>Compete. Create. Vote.</h1><p>Join community events, submit your video and support eligible entries during the voting window.</p></div>'+
+    section('Open competitions',events.length?'<div class="grid">'+events.map(eventCard).join('')+'</div>':empty('There are no open competitions yet.'));
+}
+function renderStories() {
+  return '<div class="hero"><div class="kicker">TTR STORIES</div><h1>Every creator has a story.</h1><p>Explore the latest videos and creative moments from the community.</p></div>'+
+    (cache.videos.length?'<div class="grid">'+cache.videos.map(videoCard).join('')+'</div>':empty('Stories and videos will appear here when creators post.'));
+}
+function renderWorld() {
+  return '<div class="hero"><div class="kicker">TTR WORLD</div><h1>One community. Many voices.</h1><p>Find creators, discover new ideas and connect with the wider TTR community.</p></div>'+
+    section('Discover creators',cache.creators.length?'<div class="grid">'+cache.creators.map(p=>'<article class="card"><div class="creator-row"><img class="avatar" src="'+esc(p.avatar_url || '')+'" onerror="this.style.display=\'none\'"><div><strong>'+esc(p.display_name || p.username || 'Creator')+'</strong><div class="meta">@'+esc(p.username || 'creator')+'</div></div></div></article>').join('')+'</div>':empty('No creators to show yet.'));
+}
+async function renderCreator() {
+  if (!user) return '<div class="hero"><div class="kicker">TTR CREATOR HUB</div><h1>Your creative journey starts here.</h1><p>Sign in to upload videos, track creator milestones and take part in Pulse activities.</p><button class="gold-btn" data-action="signin">Sign in</button></div>';
+  const [profile, videoCount, submissionCount, verification] = await Promise.all([
+    db.from('profiles').select('display_name,username,avatar_url,created_at').eq('id',user.id).maybeSingle(),
+    db.from('videos').select('id',{count:'exact',head:true}).eq('user_id',user.id),
+    db.from('pulse_submissions').select('id',{count:'exact',head:true}).eq('user_id',user.id).eq('status','approved'),
+    db.rpc('pulse_refresh_my_verification').then(async r => {
+      if (r.error) return {error:r.error,data:null};
+      return await db.from('creator_verifications').select('status,verified_at,checked_at').eq('user_id',user.id).maybeSingle();
+    })
+  ]);
+  const vCount = videoCount.count || 0;
+  const sCount = submissionCount.count || 0;
+  const created = profile.data?.created_at ? new Date(profile.data.created_at) : new Date(user.created_at);
+  const ageDays = Math.max(0,Math.floor((Date.now()-created.getTime())/86400000));
+  const isVerified = verification.data?.status === 'verified';
+  const admin = await db.from('pulse_admins').select('user_id').eq('user_id',user.id).maybeSingle();
+  const myVideos = await db.from('videos').select('id,caption,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(10);
+  let adminPanel = '';
+  if (admin.data) {
+    const [pendingEvents,pendingMissions,pendingSubs] = await Promise.all([
+      db.from('pulse_events').select('id,title').eq('status','pending').limit(20),
+      db.from('pulse_missions').select('id,title').eq('status','pending').limit(20),
+      db.from('pulse_submissions').select('id,event_id,mission_id,profiles!pulse_submissions_user_id_fkey(display_name),videos(caption)').eq('status','pending').limit(30)
+    ]);
+    adminPanel = '<div class="card"><div class="meta">ADMIN MODERATION</div><h3>Pending activities</h3>'+
+      (pendingEvents.data||[]).map(x=>'<p>'+esc(x.title)+' <button class="outline-btn" data-action="approve-event" data-id="'+esc(x.id)+'">Approve</button></p>').join('')+
+      (pendingMissions.data||[]).map(x=>'<p>'+esc(x.title)+' <button class="outline-btn" data-action="approve-mission" data-id="'+esc(x.id)+'">Approve</button></p>').join('')+
+      (pendingSubs.data||[]).map(x=>'<p>Submission: '+esc(x.videos?.caption||'Video')+' <button class="outline-btn" data-action="approve-submission" data-id="'+esc(x.id)+'">Approve</button> <button class="danger-btn" data-action="reject-submission" data-id="'+esc(x.id)+'">Reject</button></p>').join('')+
+      '</div>';
+  }
+  return '<div class="hero"><div class="kicker">TTR CREATOR HUB</div><h1>'+esc(profile.data?.display_name || user.email || 'Creator')+'</h1><p>Build your presence, complete challenges and unlock creator recognition through consistent participation.</p><span class="status">'+(isVerified?'Verified creator':'Growing creator')+'</span></div>'+
+    '<div class="grid"><div class="card"><div class="meta">ACCOUNT AGE</div><h3>'+ageDays+' / 30 days</h3><div class="progress"><span style="width:'+Math.min(100,ageDays/30*100)+'%"></span></div></div>'+
+    '<div class="card"><div class="meta">PUBLIC VIDEOS</div><h3>'+vCount+' / 10</h3><div class="progress"><span style="width:'+Math.min(100,vCount/10*100)+'%"></span></div></div>'+
+    '<div class="card"><div class="meta">APPROVED SUBMISSIONS</div><h3>'+sCount+' / 5</h3><div class="progress"><span style="width:'+Math.min(100,sCount/5*100)+'%"></span></div></div></div>'+
+    '<div class="card"><h3>Upload a video</h3><input id="uploadFile" class="field" type="file" accept="video/*"><input id="uploadCaption" class="field" maxlength="180" placeholder="Write a caption"><input id="uploadTags" class="field" placeholder="Tags, separated by spaces"><button class="gold-btn" data-action="upload-video">Publish video</button><p id="uploadStatus" class="muted">Videos you publish here count toward creator progress.</p></div>'+
+    '<div class="card"><h3>Create an event or mission</h3><p class="muted">Verified creators can submit activities for review. TTR admins can approve and publish them.</p><input id="activityTitle" class="field" maxlength="120" placeholder="Activity title"><textarea id="activityDescription" class="field" rows="3" placeholder="Describe the activity"></textarea><div class="actions"><button class="outline-btn" data-action="create-event">Submit event</button><button class="outline-btn" data-action="create-mission">Submit daily mission</button></div><p id="activityStatus" class="muted"></p></div>'+
+    '<div class="card"><h3>Your recent videos</h3>'+(myVideos.data||[]).map(v=>'<p>'+esc(v.caption||'Untitled video')+' <span class="meta">'+esc(new Date(v.created_at).toLocaleDateString())+'</span></p>').join('')+'</div>'+
+    adminPanel;
+}
+async function render() {
+  const content = $('pageContent');
+  content.innerHTML = '<div class="empty">Loading…</div>';
+  try {
+    if (tab === 'creator') {
+      content.innerHTML = await renderCreator();
+      return;
+    }
+    await loadData();
+    if (tab === 'pulse') content.innerHTML = renderPulse();
+    else if (tab === 'arena') content.innerHTML = renderArena();
+    else if (tab === 'stories') content.innerHTML = renderStories();
+    else content.innerHTML = renderWorld();
+  } catch (error) {
+    console.error('TTR Pulse load error:', error);
+    content.innerHTML = empty('Could not load Pulse data: '+(error.message || 'Please refresh and try again.'));
+  }
+}
+async function refreshUser() {
+  const {data,error} = await db.auth.getUser();
+  if (error) console.warn(error);
+  user = data?.user || null;
+  $('userLabel').textContent = user ? (user.user_metadata?.display_name || user.email || 'Signed in') : 'Guest';
+  $('authOpen').textContent = user ? 'Account' : 'Sign in';
+}
+async function join(kind,id) {
+  if (!user) { openAuth(); return; }
+  const row = {user_id:user.id};
+  row[kind === 'event' ? 'event_id' : 'mission_id'] = id;
+  const {error} = await db.from('pulse_participants').insert(row);
+  if (error) toast(error.code === '23505' ? 'You have already joined this activity.' : error.message);
+  else toast('You joined successfully.');
+}
+async function openSubmission(kind,id) {
+  if (!user) { openAuth(); return; }
+  const {data,error} = await db.from('videos').select('id,caption,created_at').eq('user_id',user.id).order('created_at',{ascending:false});
+  if (error) { toast(error.message); return; }
+  if (!data?.length) { toast('Upload a video in Creator Hub before submitting.'); return; }
+  submitTarget = {kind,id};
+  $('submitVideo').innerHTML = data.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.caption || 'Untitled video')+' · '+esc(new Date(v.created_at).toLocaleDateString())+'</option>').join('');
+  $('submitMessage').textContent = '';
+  $('submitModal').classList.remove('hidden');
+}
+async function showEntries(id) {
+  const {data,error} = await db.from('pulse_submissions').select('id,user_id,profiles!pulse_submissions_user_id_fkey(display_name,username),videos(video_url,caption)').eq('event_id',id).eq('status','approved');
+  if (error) { toast(error.message); return; }
+  const content = data?.length ? data.map(s=>'<article class="card"><strong>'+esc(s.profiles?.display_name || s.profiles?.username || 'Creator')+'</strong><video class="video" controls playsinline src="'+esc(s.videos?.video_url || '')+'"></video><p>'+esc(s.videos?.caption || '')+'</p><button class="gold-btn" data-action="vote" data-id="'+esc(s.id)+'" data-event="'+esc(id)+'">Vote for this entry</button></article>').join('') : empty('No approved entries yet.');
+  $('pageContent').innerHTML = '<div class="section-head"><h2>Event entries</h2><button class="pill" data-action="tab-arena">Back to Arena</button></div><div class="grid">'+content+'</div>';
+}
+async function sendVote(submissionId,eventId) {
+  if (!user) { openAuth(); return; }
+  const {error} = await db.from('pulse_votes').insert({event_id:eventId,submission_id:submissionId,voter_id:user.id});
+  if (error) toast(error.code === '23505' ? 'You have already voted in this event.' : error.message);
+  else toast('Your vote has been recorded.');
+}
+async function uploadVideo() {
+  if (!user) { openAuth(); return; }
+  const file = $('uploadFile')?.files?.[0];
+  const status = $('uploadStatus');
+  if (!file) { status.textContent = 'Choose a video first.'; return; }
+  if (!file.type.startsWith('video/')) { status.textContent = 'Choose a valid video file.'; return; }
+  if (file.size > 100*1024*1024) { status.textContent = 'Choose a video smaller than 100 MB.'; return; }
+  status.textContent = 'Uploading video…';
+  const path = user.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const {error:uploadError} = await db.storage.from('reels').upload(path,file,{contentType:file.type || 'video/mp4'});
+  if (uploadError) { status.textContent = uploadError.message; return; }
+  const {data:pub} = db.storage.from('reels').getPublicUrl(path);
+  const tags = ($('uploadTags').value || '').split(/[ ,#]+/).filter(Boolean);
+  const {error} = await db.from('videos').insert({user_id:user.id,video_url:pub.publicUrl,caption:$('uploadCaption').value,tags});
+  if (error) { status.textContent = 'Video uploaded, but publishing failed: '+error.message; return; }
+  status.textContent = 'Video published. Your creator progress has been updated.';
+  toast('Video published successfully.');
+  render();
+}
+async function createActivity(kind) {
+  if (!user) { openAuth(); return; }
+  const title = $('activityTitle').value.trim();
+  const description = $('activityDescription').value.trim();
+  const status = $('activityStatus');
+  if (title.length < 3) { status.textContent = 'Enter a title with at least 3 characters.'; return; }
+  const table = kind === 'event' ? 'pulse_events' : 'pulse_missions';
+  const row = {title,description,creator_id:user.id,status:'pending'};
+  if (kind === 'event') row.event_type = 'community';
+  else row.mission_type = 'daily';
+  const {error} = await db.from(table).insert(row);
+  status.textContent = error ? error.message : 'Submitted for TTR review.';
+  if (!error) toast('Activity submitted for review.');
+}
+async function moderate(table,id,status) {
+  if (!user) return;
+  const {error} = await db.from(table).update({status}).eq('id',id);
+  toast(error ? error.message : 'Moderation update saved.');
+  render();
+}
+async function sendSubmission() {
+  if (!user || !submitTarget) return;
+  const row = {user_id:user.id,video_id:$('submitVideo').value,status:'pending'};
+  row[submitTarget.kind === 'event' ? 'event_id' : 'mission_id'] = submitTarget.id;
+  const {error} = await db.from('pulse_submissions').insert(row);
+  $('submitMessage').textContent = error ? error.message : 'Your video has been submitted for review.';
+  if (!error) toast('Submission sent.');
+}
+
+$('authOpen').addEventListener('click',openAuth);
+$('authClose').addEventListener('click',()=> $('authModal').classList.add('hidden'));
+$('authSwitch').addEventListener('click',()=>{
+  authMode = authMode === 'signin' ? 'signup' : 'signin';
+  $('authTitle').textContent = authMode === 'signin' ? 'Welcome back' : 'Create your TTR Pulse account';
+  $('authSubmit').textContent = authMode === 'signin' ? 'Sign in' : 'Sign up';
+  $('authName').classList.toggle('hidden',authMode === 'signin');
+  $('authForgot').classList.toggle('hidden',authMode !== 'signin');
+  $('authSwitch').textContent = authMode === 'signin' ? 'Create account' : 'I already have an account';
+  $('authMessage').textContent = '';
+});
+$('authForgot').addEventListener('click',async()=>{
+  const email = $('authEmail').value.trim();
+  if (!email) { $('authMessage').textContent = 'Enter your account email first.'; return; }
+  $('authForgot').disabled = true;
+  const {error} = await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin + '/pulse.html'});
+  $('authForgot').disabled = false;
+  $('authMessage').textContent = error ? error.message : 'If an account exists for that email, a password-reset link has been sent. Check your inbox and Spam folder.';
+});
+$('authSubmit').addEventListener('click',async()=>{
+  const email = $('authEmail').value.trim();
+  const password = $('authPassword').value;
+  if (authMode !== 'recovery' && !email) { $('authMessage').textContent = 'Enter your email address.'; return; }
+  if (password.length < 6) { $('authMessage').textContent = 'Enter a password with at least 6 characters.'; return; }
+  $('authSubmit').disabled = true;
+  let result;
+  if (authMode === 'signup') {
+    result = await db.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin + '/pulse.html',data:{display_name:$('authName').value.trim()}}});
+  } else if (authMode === 'recovery') {
+    result = await db.auth.updateUser({password});
+  } else {
+    result = await db.auth.signInWithPassword({email,password});
+  }
+  $('authSubmit').disabled = false;
+  $('authMessage').textContent = result.error ? result.error.message : (authMode === 'signup' && !result.data.session ? 'Check your email to confirm your account, then sign in.' : authMode === 'recovery' ? 'Password updated. You can now sign in with your new password.' : 'Signed in successfully.');
+  if (!result.error && result.data.user) {
+    if (authMode === 'recovery') {
+      authMode = 'signin';
+      $('authTitle').textContent = 'Welcome back';
+      $('authSubmit').textContent = 'Sign in';
+      $('authPassword').value = '';
+      $('authForgot').classList.remove('hidden');
+      $('authSwitch').classList.remove('hidden');
+      await db.auth.signOut();
+      return;
+    }
+    await refreshUser();
+    if (result.data.session) closeAuth();
+    render();
+  }
+});
+$('submitClose').addEventListener('click',()=> $('submitModal').classList.add('hidden'));
+$('submitConfirm').addEventListener('click',sendSubmission);
+$('tabs').addEventListener('click',event=>{
+  const button = event.target.closest('button[data-tab]');
+  if (button) setTab(button.dataset.tab);
+});
+$('pageContent').addEventListener('click',async event=>{
+  const b = event.target.closest('button[data-action]');
+  if (!b) return;
+  const action = b.dataset.action;
+  if (action.startsWith('tab-')) { setTab(action.slice(4)); return; }
+  if (action === 'signin') { openAuth(); return; }
+  if (action === 'join-event') return join('event',b.dataset.id);
+  if (action === 'join-mission') return join('mission',b.dataset.id);
+  if (action === 'submit-event') return openSubmission('event',b.dataset.id);
+  if (action === 'submit-mission') return openSubmission('mission',b.dataset.id);
+  if (action === 'view-votes') return showEntries(b.dataset.id);
+  if (action === 'vote') return sendVote(b.dataset.id,b.dataset.event);
+  if (action === 'upload-video') return uploadVideo();
+  if (action === 'create-event') return createActivity('event');
+  if (action === 'create-mission') return createActivity('mission');
+  if (action === 'approve-event') return moderate('pulse_events',b.dataset.id,'approved');
+  if (action === 'approve-mission') return moderate('pulse_missions',b.dataset.id,'approved');
+  if (action === 'approve-submission') return moderate('pulse_submissions',b.dataset.id,'approved');
+  if (action === 'reject-submission') return moderate('pulse_submissions',b.dataset.id,'rejected');
+});
+db.auth.onAuthStateChange((event)=>{
+  queueMicrotask(async()=>{
+    if (event === 'PASSWORD_RECOVERY') {
+      authMode = 'recovery';
+      $('authTitle').textContent = 'Set a new password';
+      $('authSubmit').textContent = 'Update password';
+      $('authName').classList.add('hidden');
+      $('authSwitch').classList.add('hidden');
+      $('authForgot').classList.add('hidden');
+      $('authPassword').value = '';
+      $('authPassword').placeholder = 'New password (at least 6 characters)';
+      $('authMessage').textContent = 'Choose a new password for your TTR Pulse account.';
+      openAuth();
+    }
+    await refreshUser();
+    await render();
+  });
+});
+await refreshUser();
+await render();
+</script>
+</body>
+</html>
