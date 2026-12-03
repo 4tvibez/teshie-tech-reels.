@@ -23,6 +23,19 @@
       <button id="timelineAudioRemove" class="secondary" type="button" disabled>Remove audio</button>
       <audio id="timelineAudio" preload="auto" style="display:none"></audio>
     </div>
+    <div id="timelineVoicePanel" style="margin:14px 0;padding:12px;border:1px solid #333;border-radius:14px;background:#101010">
+      <strong>🎙️ Voiceover recording</strong>
+      <p class="note">Record your voice using your microphone. Your voiceover will play from the beginning alongside the video and music.</p>
+      <div class="controls">
+        <button id="voiceRecord" class="gold" type="button">● Record voiceover</button>
+        <button id="voiceStop" class="secondary" type="button" disabled>Stop recording</button>
+        <button id="voiceRemove" class="secondary" type="button" disabled>Remove voiceover</button>
+      </div>
+      <div id="voiceStatus" class="note" aria-live="polite">No voiceover recorded yet.</div>
+      <label for="voiceVolume" class="note">Voiceover volume</label>
+      <input id="voiceVolume" type="range" min="0" max="1" step=".05" value="1" style="width:100%">
+      <audio id="timelineVoice" preload="auto" style="display:none"></audio>
+    </div>
     <div class="stage" style="display:flex;align-items:center;justify-content:center;min-height:240px;height:auto;aspect-ratio:auto;margin-top:12px;background:#000">
       <video id="timelinePreview" playsinline controls class="hidden" style="display:block;width:auto;height:auto;max-width:100%;max-height:70vh;object-fit:contain;background:#000"></video>
       <div id="timelineEmpty" class="empty">Import videos to build your timeline.</div>
@@ -41,8 +54,9 @@
   const $ = id => document.getElementById(id);
   let clips = [], urls = [], activeIndex = 0, playing = false, exporting = false;
   const video = $('timelinePreview');
-  let audioContext = null, audioDestination = null, mediaSource = null, musicSource = null, exportRecorder = null, exportChunks = [], raf = 0, musicUrl = null;
+  let audioContext = null, audioDestination = null, mediaSource = null, musicSource = null, voiceSource = null, exportRecorder = null, exportChunks = [], raf = 0, musicUrl = null, voiceUrl = null, micStream = null, voiceRecorder = null, voiceChunks = [];
   const music = $('timelineAudio');
+  const voice = $('timelineVoice');
   const status = msg => $('timelineStatus').textContent = msg;
   function addFile(file) {
     if (!file.type.startsWith('video/')) return;
@@ -138,7 +152,7 @@
     if(video.readyState>=1)go();else video.onloadedmetadata=go;
   }
   function stopSequence() {
-    playing=false; exporting=false; video.pause(); music.pause(); music.currentTime=0; cancelAnimationFrame(raf);
+    playing=false; exporting=false; video.pause(); music.pause(); music.currentTime=0; voice.pause(); voice.currentTime=0; cancelAnimationFrame(raf);
     if(exportRecorder && exportRecorder.state==='recording') exportRecorder.stop();
     $('timelinePlay').disabled=!clips.length; $('timelineExport').disabled=!clips.length;
     $('timelineStop').disabled=true;
@@ -156,6 +170,7 @@
       video.onended=()=>{if(playing)next();};
     };
     if (music.src) { music.currentTime=0; music.volume=Number($('timelineAudioVolume').value); music.play().catch(()=>{}); }
+    if (voice.src) { voice.currentTime=0; voice.volume=Number($('voiceVolume').value); voice.play().catch(()=>{}); }
     status('Playing your clips with the audio track…'); await next();
   }
   function setupAudio() {
@@ -163,6 +178,7 @@
     if(!AC) return null;
     if(!audioContext){audioContext=new AC();audioDestination=audioContext.createMediaStreamDestination();mediaSource=audioContext.createMediaElementSource(video);mediaSource.connect(audioDestination);mediaSource.connect(audioContext.destination);}
     if(music.src && !musicSource){musicSource=audioContext.createMediaElementSource(music);musicSource.connect(audioDestination);musicSource.connect(audioContext.destination);}
+    if(voice.src && !voiceSource){voiceSource=audioContext.createMediaElementSource(voice);voiceSource.connect(audioDestination);voiceSource.connect(audioContext.destination);}
     return audioDestination;
   }
   async function exportSequence() {
@@ -175,6 +191,7 @@
     const audio=setupAudio();
     if(audio){try{await audioContext.resume();audio.stream.getAudioTracks().forEach(t=>stream.addTrack(t));}catch(e){}}
     if(music.src){music.pause();music.currentTime=0;music.volume=Number($('timelineAudioVolume').value);}
+    if(voice.src){voice.pause();voice.currentTime=0;voice.volume=Number($('voiceVolume').value);}
     exportChunks=[];
     const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
     try{exportRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});}catch(e){status('Could not start export: '+e.message);stream.getTracks().forEach(t=>t.stop());stopSequence();return;}
@@ -203,6 +220,7 @@
     };
     status('Exporting all timeline clips… Keep this page open.');
     if(music.src) music.play().catch(()=>status('Browser blocked the music track. Start preview once, then try export again.'));
+    if(voice.src) voice.play().catch(()=>status('Browser blocked the voiceover. Start preview once, then try export again.'));
     advance();
   }
   $('timelineAudioFile').addEventListener('change',e=>{
@@ -215,6 +233,47 @@
     status('Audio track added. It will play with the video sequence and be included in export.'); e.target.value='';
   });
   $('timelineAudioVolume').addEventListener('input',e=>{music.volume=Number(e.target.value);});
+  $('voiceVolume').addEventListener('input',e=>{voice.volume=Number(e.target.value);});
+  $('voiceRecord').addEventListener('click', async ()=>{
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
+      $('voiceStatus').textContent='Voice recording is not supported here. Open this page in Chrome and allow microphone access.'; return;
+    }
+    try {
+      micStream=await navigator.mediaDevices.getUserMedia({audio:true});
+      voiceChunks=[];
+      const options={};
+      if(MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) options.mimeType='audio/webm;codecs=opus';
+      voiceRecorder=new MediaRecorder(micStream,options);
+      voiceRecorder.ondataavailable=e=>{if(e.data.size)voiceChunks.push(e.data);};
+      voiceRecorder.onstop=()=>{
+        const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||'audio/webm'});
+        if(voiceUrl)URL.revokeObjectURL(voiceUrl);
+        voiceUrl=URL.createObjectURL(blob); voice.src=voiceUrl; voice.load();
+        if(voiceSource){try{voiceSource.disconnect();}catch(err){}voiceSource=null;}
+        $('voiceStatus').textContent='Voiceover ready. It will play from the beginning with your video and music.';
+        $('voiceRemove').disabled=false;
+        if(micStream)micStream.getTracks().forEach(t=>t.stop());
+        micStream=null;
+      };
+      voiceRecorder.start();
+      $('voiceRecord').disabled=true;$('voiceStop').disabled=false;
+      $('voiceStatus').textContent='Recording… Speak clearly into your microphone.';
+    } catch(err) {
+      $('voiceStatus').textContent='Microphone access failed: '+(err.message||'Please allow microphone access in your browser settings.');
+      if(micStream)micStream.getTracks().forEach(t=>t.stop());
+      micStream=null;
+    }
+  });
+  $('voiceStop').addEventListener('click',()=>{
+    if(voiceRecorder && voiceRecorder.state==='recording')voiceRecorder.stop();
+    $('voiceRecord').disabled=false;$('voiceStop').disabled=true;
+  });
+  $('voiceRemove').addEventListener('click',()=>{
+    voice.pause();voice.removeAttribute('src');voice.load();
+    if(voiceUrl){URL.revokeObjectURL(voiceUrl);voiceUrl=null;}
+    if(voiceSource){try{voiceSource.disconnect();}catch(err){}voiceSource=null;}
+    $('voiceStatus').textContent='No voiceover recorded yet.';$('voiceRemove').disabled=true;
+  });
   $('timelineAudioRemove').addEventListener('click',()=>{
     music.pause();music.removeAttribute('src');music.load();
     if(musicUrl){URL.revokeObjectURL(musicUrl);musicUrl=null;}
