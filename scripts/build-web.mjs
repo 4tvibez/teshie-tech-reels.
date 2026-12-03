@@ -29,7 +29,7 @@ const bundled = await build({
   },
   bundle: true,
   format: 'esm',
-  target: 'es2020',
+  target: 'es2022',
   minify: true,
   write: false
 });
