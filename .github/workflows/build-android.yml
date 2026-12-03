@@ -1,0 +1,87 @@
+name: Build TTR Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/ttr-android-apk
+    paths:
+      - "index.html"
+      - "pulse.html"
+      - "studio.html"
+      - "timeline.js"
+      - "manifest.webmanifest"
+      - "service-worker.js"
+      - "icons/**"
+      - "package.json"
+      - "capacitor.config.json"
+      - "scripts/**"
+      - ".github/workflows/build-android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out TTR
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install Capacitor
+        run: npm install
+
+      - name: Prepare TTR web files
+        run: npm run build:web
+
+      - name: Create Android project
+        run: npx cap add android
+
+      - name: Add camera and microphone permissions
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          marker = '<application'
+          permissions = '    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n'
+          if 'android.permission.CAMERA' not in s:
+              s = s.replace(marker, permissions + marker, 1)
+          p.write_text(s)
+          PY
+
+      - name: Apply TTR black-and-gold launcher icon
+        run: node scripts/create-android-icons.mjs
+
+      - name: Sync TTR into Android
+        run: npx cap sync android
+
+      - name: Build installable debug APK
+        run: cd android && ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Teshie-Tech-Reels-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
