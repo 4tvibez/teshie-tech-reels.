@@ -5,7 +5,7 @@ const output = new URL('../www/', import.meta.url);
 
 await mkdir(output, { recursive: true });
 
-for (const file of ['index.html', 'manifest.webmanifest', 'service-worker.js']) {
+for (const file of ['index.html', 'pulse.html', 'manifest.webmanifest', 'service-worker.js']) {
   await cp(new URL(file, root), new URL(file, output));
 }
 
